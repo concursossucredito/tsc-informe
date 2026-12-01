@@ -775,9 +775,18 @@ function render(){
       const puntos=evolucion.filter(r=>String(r.periodoventa)===periodo)
       const porDia=Object.fromEntries(puntos.map(r=>[Number(r.dia),Number(r.acumuladas)]))
       const actual=periodo===String(d.periodoventa)
+      const ultimoDia=actual
+        ? Math.max(0,...puntos.map(r=>Number(r.dia)))
+        : 31
+      let acumulado=null
+      const valores=labels.map((_,i)=>{
+        const dia=i+1
+        if (porDia[dia]!=null) acumulado=porDia[dia]
+        return dia<=ultimoDia ? acumulado : null
+      })
       return {
         label:periodo,
-        data:labels.map((_,i)=>porDia[i+1]??null),
+        data:valores,
         borderColor:actual?'#E30613':paletaPeriodos[idx% (paletaPeriodos.length-1)],
         backgroundColor:'transparent',
         borderWidth:actual?4:2,
