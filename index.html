@@ -704,11 +704,14 @@ function render(){
     </div>`
 
   const hist = P.altas_hist || []
+  const evolucion = P.altas_evolucion || []
 
   document.getElementById('panel-altas').innerHTML = `
     <div class="card">
-      <h3 style="margin-top:0">Altas por período de venta</h3>
+      <h3 style="margin-top:0">Evolución acumulada de altas</h3>
+      <p class="note">Comparación por día del mes: cada línea muestra cuántas altas se habían acumulado al cierre de cada día. Así se compara el período actual contra períodos ya finalizados en igualdad de días.</p>
       <div class="chart-wrap"><canvas id="chartAltas"></canvas></div>
+      <h3>Resultado por período</h3>
       <table>
         <thead><tr><th>Período venta</th><th>Altas</th><th>Con uso</th><th>% uso</th></tr></thead>
         <tbody>${hist.map(r=>{
@@ -721,24 +724,41 @@ function render(){
 
   if (charts.altas) charts.altas.destroy()
 
-  if (hist.length && window.Chart) {
-    const labels = hist.map(r => r.periodoventa)
-    const actuales = hist.map(r => Number(r.cuentas))
-    const uso = hist.map(r => Number(r.con_uso))
+  if (evolucion.length && window.Chart) {
+    const labels = Array.from({length:31}, (_,i)=>String(i+1))
+    const periodos = [...new Set(evolucion.map(r=>String(r.periodoventa)))].sort()
+    const datasets = periodos.map((periodo, idx) => {
+      const puntos = evolucion.filter(r=>String(r.periodoventa)===periodo)
+      const porDia = Object.fromEntries(puntos.map(r=>[Number(r.dia),Number(r.acumuladas)]))
+      const actual = periodo === String(d.periodoventa)
+      return {
+        label: periodo + (actual ? ' · en curso' : ''),
+        data: labels.map((_,i)=>porDia[i+1] ?? null),
+        borderColor: actual ? '#E30613' : '#9CA3AF',
+        backgroundColor: 'transparent',
+        borderWidth: actual ? 3 : 1.5,
+        borderDash: actual ? [] : [5,4],
+        pointRadius: actual ? 2 : 0,
+        pointHoverRadius: 4,
+        tension: 0.18,
+        spanGaps: false
+      }
+    })
 
     charts.altas = new Chart(document.getElementById('chartAltas'), {
       type: 'line',
-      data: {
-        labels,
-        datasets: [
-          { label: 'Altas', data: actuales, borderColor: '#1d1d1b', backgroundColor: 'transparent', tension: 0.2, borderWidth: 2 },
-          { label: 'Con uso', data: uso, borderColor: '#c62828', backgroundColor: 'transparent', tension: 0.2, borderWidth: 2 }
-        ]
-      },
+      data: { labels, datasets },
       options: {
         responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { position: 'top' } },
-        scales: { y: { beginAtZero: true } }
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { callbacks: { title: items => 'Día ' + items[0].label } }
+        },
+        scales: {
+          x: { title: { display: true, text: 'Día del período' } },
+          y: { beginAtZero: true, title: { display: true, text: 'Altas acumuladas' }, ticks: { callback: value => Number(value).toLocaleString('es-AR') } }
+        }
       }
     })
   }
