@@ -730,7 +730,7 @@ function render(){
   if (charts.altasEvolucion) charts.altasEvolucion.destroy()
 
   if (window.Chart && hist.length) {
-    const ultimoPeriodo = String(d.periodoventa)
+    const ultimoIndice = hist.findIndex(r=>String(r.periodoventa)===String(d.periodoventa))
     const resumenPlugin = {
       id: 'etiquetasAltas',
       afterDatasetsDraw(chart) {
@@ -755,8 +755,8 @@ function render(){
       data: {
         labels: hist.map(r=>String(r.periodoventa)),
         datasets: [
-          { label:'Altas', data:hist.map(r=>Number(r.cuentas)), borderColor:'#222222', backgroundColor:'transparent', borderWidth:3, tension:.22, pointRadius:3, pointHoverRadius:5, segment:{borderDash:ctx=>String(ctx.p1.parsed.x)===ultimoPeriodo?[6,5]:undefined} },
-          { label:'Con uso (tieneuso_cr)', data:hist.map(r=>Number(r.con_uso)), borderColor:'#E30613', backgroundColor:'transparent', borderWidth:3, tension:.22, pointRadius:3, pointHoverRadius:5 }
+          { label:'Altas', data:hist.map(r=>Number(r.cuentas)), borderColor:'#222222', backgroundColor:'transparent', borderWidth:3, tension:.22, pointRadius:3, pointHoverRadius:5, segment:{borderDash:ctx=>ctx.p1DataIndex===ultimoIndice?[6,5]:undefined} },
+          { label:'Con uso (tieneuso_cr)', data:hist.map(r=>Number(r.con_uso)), borderColor:'#E30613', backgroundColor:'transparent', borderWidth:3, tension:.22, pointRadius:3, pointHoverRadius:5, segment:{borderDash:ctx=>ctx.p1DataIndex===ultimoIndice?[6,5]:undefined} }
         ]
       },
       plugins:[resumenPlugin],
