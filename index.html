@@ -724,10 +724,10 @@ function render(){
 
   if (charts.altas) charts.altas.destroy()
 
-  if (evolucion.length && window.Chart) {
+  if (window.Chart && evolucion.length) {
     const labels = Array.from({length:31}, (_,i)=>String(i+1))
     const periodos = [...new Set(evolucion.map(r=>String(r.periodoventa)))].sort()
-    const datasets = periodos.map((periodo, idx) => {
+    const datasets = periodos.map(periodo => {
       const puntos = evolucion.filter(r=>String(r.periodoventa)===periodo)
       const porDia = Object.fromEntries(puntos.map(r=>[Number(r.dia),Number(r.acumuladas)]))
       const actual = periodo === String(d.periodoventa)
@@ -742,26 +742,7 @@ function render(){
         pointHoverRadius: 4,
         tension: 0.18,
         spanGaps: false
-      } else if (hist.length && window.Chart) {
-    // Mientras no se haya ejecutado el KPI actualizado, conservar el gráfico
-    // histórico anterior para que la solapa nunca quede sin visualización.
-    charts.altas = new Chart(document.getElementById('chartAltas'), {
-      type: 'line',
-      data: {
-        labels: hist.map(r => r.periodoventa),
-        datasets: [
-          { label: 'Altas', data: hist.map(r => Number(r.cuentas)), borderColor: '#1d1d1b', backgroundColor: 'transparent', tension: 0.2, borderWidth: 2 },
-          { label: 'Con uso', data: hist.map(r => Number(r.con_uso)), borderColor: '#c62828', backgroundColor: 'transparent', tension: 0.2, borderWidth: 2 }
-        ]
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
-    })
-  } else {
-    const aviso = document.createElement('p')
-    aviso.className = 'note'
-    aviso.textContent = 'Todavía no hay datos históricos de altas para graficar. Ejecutá el cálculo actualizado.'
-    document.getElementById('chartAltas').replaceWith(aviso)
-  }
+      }
     })
 
     charts.altas = new Chart(document.getElementById('chartAltas'), {
@@ -780,6 +761,24 @@ function render(){
         }
       }
     })
+  } else if (window.Chart && hist.length) {
+    // Mantener el gráfico histórico anterior hasta que el KPI incluya la evolución diaria.
+    charts.altas = new Chart(document.getElementById('chartAltas'), {
+      type: 'line',
+      data: {
+        labels: hist.map(r => r.periodoventa),
+        datasets: [
+          { label: 'Altas', data: hist.map(r => Number(r.cuentas)), borderColor: '#1d1d1b', backgroundColor: 'transparent', tension: 0.2, borderWidth: 2 },
+          { label: 'Con uso', data: hist.map(r => Number(r.con_uso)), borderColor: '#c62828', backgroundColor: 'transparent', tension: 0.2, borderWidth: 2 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+    })
+  } else {
+    const aviso = document.createElement('p')
+    aviso.className = 'note'
+    aviso.textContent = 'Todavía no hay datos históricos de altas para graficar. Ejecutá el cálculo actualizado.'
+    document.getElementById('chartAltas').replaceWith(aviso)
   }
 
   const dims = P.cob_dim || []
