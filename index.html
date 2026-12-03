@@ -703,6 +703,7 @@ function render(){
   const piRubros = P.pi_rubros || []
   const piComercios = P.pi_comercios || []
   const piCompradores = Number(P.pi_compradores || 0)
+  const piSinDetalle = P.pi_sin_consumo_detalle || {}
   const piIniTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_inicio||0),0)
   const piActTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_activas||0),0)
   const tablaEstado = piEstado.length ? piEstado.map(r => {
@@ -711,11 +712,16 @@ function render(){
     return `<tr><td>${etiqueta}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`
   }).join('') : '<tr><td colspan="4">Sin datos. Ejecutá la actualización de KPIs.</td></tr>'
   const tablaPreferencias = (rows, campo) => rows.length
-    ? rows.map(r => `<tr><td>${r[campo] || 'Sin dato'}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piCompradores)}</td></tr>`).join('')
+    ? rows.map((r,i) => `<tr><td><strong>${i+1}.</strong> ${r[campo] || 'Sin dato'}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piCompradores)}</td></tr>`).join('')
     : '<tr><td colspan="3">Sin datos para este período.</td></tr>'
 
   document.getElementById('panel-objetivo').innerHTML = `
     <div class="card"><h3 style="margin-top:0">Objetivo: PI activos sin consumo = ${fm(totPI)}</h3>
+      <p class="note">Incluye únicamente cuentas que hoy están activas y no registraron consumo: las que comenzaron activas y las que comenzaron en mora y luego se pusieron al día.</p>
+      <div class="g4">
+        <div class="tile"><small>Iniciaron activas · siguen activas sin consumo</small><b>${fm(piSinDetalle.inicio_activa||0)}</b></div>
+        <div class="tile"><small>Iniciaron en mora · hoy activas sin consumo</small><b>${fm(piSinDetalle.salio_mora_activa||0)}</b></div>
+      </div>
       <table><thead><tr><th>Períodos sin compra</th><th>Cuentas</th><th>%</th></tr></thead>
       <tbody>${order.map(k=>{ const n=bmap[k]||0; return `<tr><td>${labels[k]}</td><td>${fm(n)}</td><td>${pct(n,totPI)}</td></tr>` }).join('')}
         <tr class="tot"><td>Total</td><td>${fm(totPI)}</td><td>100 %</td></tr>
@@ -733,15 +739,15 @@ function render(){
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
       <div class="card">
-        <h3 style="margin-top:0">Rubros más elegidos</h3>
-        <p class="note">Sobre ${fm(piCompradores)} cuentas PI activas que compraron. Se cuenta cada cuenta una sola vez.</p>
+        <h3 style="margin-top:0">Top 10 · Rubros elegidos por PI</h3>
+        <p class="note">Se muestran los nombres de los rubros preferidos por ${fm(piCompradores)} cuentas PI activas que compraron. Cada cuenta se cuenta una sola vez.</p>
         <table><thead><tr><th>Rubro</th><th>Cuentas</th><th>%</th></tr></thead>
           <tbody>${tablaPreferencias(piRubros,'rubro')}</tbody>
         </table>
       </div>
       <div class="card">
-        <h3 style="margin-top:0">Comercios más elegidos</h3>
-        <p class="note">Por cantidad de cuentas únicas compradoras, no por cupones ni por pesos.</p>
+        <h3 style="margin-top:0">Top 15 · Comercios elegidos por PI</h3>
+        <p class="note">Se muestran los nombres de los comercios preferidos, por cantidad de cuentas únicas compradoras; no por cupones ni por pesos.</p>
         <table><thead><tr><th>Comercio</th><th>Cuentas</th><th>%</th></tr></thead>
           <tbody>${tablaPreferencias(piComercios,'comercio')}</tbody>
         </table>
@@ -756,6 +762,12 @@ function render(){
   const altasVend = P.altas_vendedores || []
   const altasSuc = P.altas_sucursales || []
   const conclAltas = P.conclusiones_altas || []
+  const sumaAltas = (rows, campo) => rows.reduce((s,r)=>s+(Number(r[campo])||0),0)
+  const vendCantidad = new Set(altasVend.map(r=>r.vendedor||'(sin vendedor)')).size
+  const vendCuentas = sumaAltas(altasVend,'cuentas'), vendUso = sumaAltas(altasVend,'con_uso')
+  const vendAnt = sumaAltas(altasVend,'cuentas_ant'), vendDelta = vendCuentas-vendAnt
+  const vendPct = vendCuentas ? 100*vendUso/vendCuentas : 0
+  const vendDeltaPct = vendAnt ? 100*vendDelta/vendAnt : (vendCuentas?100:0)
   const actC = Number(altasCmp.act_cuentas||0), actU = Number(altasCmp.act_uso||0)
   const antC = Number(altasCmp.ant_cuentas||0), antU = Number(altasCmp.ant_uso||0)
   const pvAnt = altasCmp.pv_ant || '—'
@@ -787,7 +799,7 @@ function render(){
       <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
       <td class="${dltCls}">${dltPct>0?'+':''}${Number(dltPct).toFixed(1).replace('.',',')} %</td>
     </tr>`
-  }).join('') || '<tr><td colspan="7">Sin altas digitales con el criterio actual (DIGITAL|ONLINE|WEB|APP).</td></tr>'
+  }).join('') + (digSuc.length ? `<tr class="tot"><td>Total digitales</td><td>${fm(sumaAltas(digSuc,'cuentas'))}</td><td>${fm(sumaAltas(digSuc,'con_uso'))}</td><td>${pct(sumaAltas(digSuc,'con_uso'),sumaAltas(digSuc,'cuentas'))}</td><td>${fm(sumaAltas(digSuc,'cuentas_ant'))}</td><td>${fm(sumaAltas(digSuc,'delta_cuentas'))}</td><td>—</td></tr>` : '<tr><td colspan="7">Sin altas digitales con el criterio actual (DIGITAL|ONLINE|WEB|APP).</td></tr>')
 
   const vendRows = altasVend.map(r=>{
     const c=Number(r.cuentas||0), u=Number(r.con_uso||0), dlt=Number(r.delta_cuentas||0)
@@ -804,7 +816,7 @@ function render(){
       <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
       <td class="${dltCls}">${dltPct>0?'+':''}${Number(dltPct).toFixed(1).replace('.',',')} %</td>
     </tr>`
-  }).join('') || '<tr><td colspan="8">Sin datos de vendedores. Corré calcular_informe_kpis.py actualizado.</td></tr>'
+  }).join('') + (altasVend.length ? `<tr class="tot"><td colspan="2">Total vendedores</td><td>${fm(vendCuentas)}</td><td>${fm(vendUso)}</td><td>${pct(vendUso,vendCuentas)}</td><td>${fm(vendAnt)}</td><td>${vendDelta>0?'+':''}${fm(vendDelta)}</td><td>${vendDeltaPct>0?'+':''}${vendDeltaPct.toFixed(1).replace('.',',')} %</td></tr>` : '<tr><td colspan="8">Sin datos de vendedores. Corré calcular_informe_kpis.py actualizado.</td></tr>')
   const sucRows = altasSuc.map(r=>{
     const c=Number(r.cuentas||0), u=Number(r.con_uso||0), ant=Number(r.cuentas_ant||0), dlt=Number(r.delta_cuentas||0)
     const pu = r.pct_uso!=null ? Number(r.pct_uso) : (c?100*u/c:0)
@@ -819,7 +831,7 @@ function render(){
       <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
       <td class="${dltCls}">${dltPct>0?'+':''}${dltPct.toFixed(1).replace('.',',')} %</td>
     </tr>`
-  }).join('') || '<tr><td colspan="7">Sin datos de sucursal.</td></tr>'
+  }).join('') + (altasSuc.length ? `<tr class="tot"><td>Total sucursales</td><td>${fm(sumaAltas(altasSuc,'cuentas'))}</td><td>${fm(sumaAltas(altasSuc,'con_uso'))}</td><td>${pct(sumaAltas(altasSuc,'con_uso'),sumaAltas(altasSuc,'cuentas'))}</td><td>${fm(sumaAltas(altasSuc,'cuentas_ant'))}</td><td>${sumaAltas(altasSuc,'delta_cuentas')>0?'+':''}${fm(sumaAltas(altasSuc,'delta_cuentas'))}</td><td>—</td></tr>` : '<tr><td colspan="7">Sin datos de sucursal.</td></tr>')
   const conclHtml = conclAltas.length
     ? `<ul class="concl-list">${conclAltas.map(x=>`<li>${x}</li>`).join('')}</ul>`
     : `<p class="note">Sin conclusiones aún. Actualizá el script de KPIs y volvé a correr.</p>`
@@ -828,11 +840,15 @@ function render(){
   const paletaPeriodos = ['#b8b8ae','#92928b','#696960','#e0c900','#a89400','#222222','#E30613']
 
   document.getElementById('panel-altas').innerHTML = `
-    <div class="g4" style="margin-bottom:14px">
-      <div class="tile"><small>Altas a hoy ${d.periodoventa||''}</small><b>${fm(actC)}</b><em>${fm(actU)} con uso · ${pctAct.toFixed(1).replace('.',',')} % · ciclo 21→20</em></div>
-      <div class="tile"><small>Mismo día ciclo ant. ${pvAnt}</small><b>${fm(antC)}</b><em>${pctAnt.toFixed(1).replace('.',',')} % uso · no es el mes cerrado</em></div>
-      <div class="tile ${deltaC>=0?'ok':'ko'}"><small>Δ volumen</small><b>${deltaC>0?'+':''}${fm(deltaC)} <span style="font-size:.75em">(${deltaPctVol>0?'+':''}${String(deltaPctVol).replace('.',',')}%)</span></b><em>vs mismo día del ciclo pasado</em></div>
-      <div class="tile ${deltaPct>=0?'ok':'ko'}"><small>Δ % uso</small><b>${deltaPct>0?'+':''}${String(deltaPct).replace('.',',')} pp</b><em>misma altura de ciclo</em></div>
+    <div class="card">
+      <h3 style="margin-top:0">Comparación intermensual · misma altura del ciclo</h3>
+      <p class="note">Compara las altas acumuladas del ciclo actual con el ciclo de venta anterior, hasta el mismo día (21→20); no compara contra un mes cerrado.</p>
+      <div class="g4" style="margin-bottom:0">
+        <div class="tile"><small>Altas a hoy ${d.periodoventa||''}</small><b>${fm(actC)}</b><em>${fm(actU)} con uso · ${pctAct.toFixed(1).replace('.',',')} % · ciclo 21→20</em></div>
+        <div class="tile"><small>Mismo corte · ${pvAnt}</small><b>${fm(antC)}</b><em>${fm(antU)} con uso · ${pctAnt.toFixed(1).replace('.',',')} % uso</em></div>
+        <div class="tile ${deltaC>=0?'ok':'ko'}"><small>Variación de altas</small><b>${deltaC>0?'+':''}${fm(deltaC)} <span style="font-size:.75em">(${deltaPctVol>0?'+':''}${String(deltaPctVol).replace('.',',')}%)</span></b><em>vs ciclo anterior</em></div>
+        <div class="tile ${deltaPct>=0?'ok':'ko'}"><small>Diferencia en % de uso</small><b>${deltaPct>0?'+':''}${String(deltaPct).replace('.',',')} pp</b><em>Actual vs ciclo anterior</em></div>
+      </div>
     </div>
     <div class="card">
       <h3 style="margin-top:0">Comparación interanual · misma altura del ciclo</h3>
@@ -870,7 +886,13 @@ function render(){
     <div class="card">
       <h3>Todos los vendedores (sin digitales)</h3>
       <p class="note">Las altas digitales no entran acá: van en el bloque “Altas digitales”.</p>
-      <p class="note">Volumen, activación (% uso) y variación vs el período de venta anterior.</p>
+      <p class="note">Volumen, activación (% uso) y variación vs el período de venta anterior. Los totales de estas tarjetas consideran únicamente altas asignadas a vendedores; no incluyen digitales.</p>
+      <div class="g4" style="margin:12px 0">
+        <div class="tile"><small>Vendedores</small><b>${fm(vendCantidad)}</b><em>Con al menos un alta en el corte</em></div>
+        <div class="tile"><small>Altas de vendedores</small><b>${fm(vendCuentas)}</b><em>${vendDelta>0?'+':''}${fm(vendDelta)} vs mismo corte anterior</em></div>
+        <div class="tile"><small>Con uso</small><b>${fm(vendUso)}</b><em>Sobre ${fm(vendCuentas)} altas de vendedores</em></div>
+        <div class="tile"><small>% de uso</small><b>${vendPct.toFixed(1).replace('.',',')} %</b><em>Variación de volumen: ${vendDeltaPct>0?'+':''}${vendDeltaPct.toFixed(1).replace('.',',')} %</em></div>
+      </div>
       <div class="tbl-wrap">
         <table>
           <thead><tr>
@@ -905,7 +927,7 @@ function render(){
           const a=Number(r.cuentas), u=Number(r.con_uso)
           return `<tr><td>${r.periodoventa}${r.periodoventa===d.periodoventa?' (en curso)':''}</td>
             <td>${fm(a)}</td><td>${fm(u)}</td><td>${pct(u,a)}</td></tr>`
-        }).join('')||'<tr><td colspan="4">Re-ejecutá calcular_informe_kpis.py</td></tr>'}
+        }).join('') + (hist.length ? `<tr class="tot"><td>Total de altas por período</td><td>${fm(sumaAltas(hist,'cuentas'))}</td><td>${fm(sumaAltas(hist,'con_uso'))}</td><td>${pct(sumaAltas(hist,'con_uso'),sumaAltas(hist,'cuentas'))}</td></tr>` : '<tr><td colspan="4">Re-ejecutá calcular_informe_kpis.py</td></tr>')}
         </tbody></table>
     </div>`
 
