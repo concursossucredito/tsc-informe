@@ -718,7 +718,7 @@ function render(){
   document.getElementById('panel-objetivo').innerHTML = `
     <div class="card"><h3 style="margin-top:0">Objetivo: PI activos sin consumo = ${fm(totPI)}</h3>
       <p class="note">Incluye únicamente cuentas que hoy están activas y no registraron consumo: las que comenzaron activas y las que comenzaron en mora y luego se pusieron al día.</p>
-      <div class="g4">
+      <div class="g4" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:12px 0">
         <div class="tile"><small>Iniciaron activas · siguen activas sin consumo</small><b>${fm(piSinDetalle.inicio_activa||0)}</b></div>
         <div class="tile"><small>Iniciaron en mora · hoy activas sin consumo</small><b>${fm(piSinDetalle.salio_mora_activa||0)}</b></div>
       </div>
@@ -958,7 +958,8 @@ function render(){
       if(arrow){arrow.textContent=dir==='desc'?'▼':'▲';arrow.style.opacity='1'}
       const tbody=table.querySelector('tbody')
       if(!tbody) return
-      const rows=[...tbody.querySelectorAll('tr')].filter(row=>row.children.length>col)
+      const totalRows=[...tbody.querySelectorAll('tr.tot')]
+      const rows=[...tbody.querySelectorAll('tr')].filter(row=>!row.classList.contains('tot') && row.children.length>col)
       rows.sort((a,b)=>{
         const parse=el=>{
           const raw=(el.children[col]?.innerText||'').trim().replace(/\s/g,'').replace(/\./g,'').replace(',','.')
@@ -972,6 +973,7 @@ function render(){
         return dir==='desc'?bt.localeCompare(at,'es'):at.localeCompare(bt,'es')
       })
       rows.forEach(row=>tbody.appendChild(row))
+      totalRows.forEach(row=>tbody.appendChild(row))
     })
   })
 
