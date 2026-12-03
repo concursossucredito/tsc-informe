@@ -699,6 +699,21 @@ function render(){
   const bmap = Object.fromEntries(buckets.map(b=>[b.bucket, Number(b.cuentas)]))
   const totPI = d.pi_sin_consumo || order.reduce((s,k)=>s+(bmap[k]||0),0)
 
+  const piEstado = P.pi_estado_resumen || []
+  const piRubros = P.pi_rubros || []
+  const piComercios = P.pi_comercios || []
+  const piCompradores = Number(P.pi_compradores || 0)
+  const piIniTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_inicio||0),0)
+  const piActTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_activas||0),0)
+  const tablaEstado = piEstado.length ? piEstado.map(r => {
+    const inicioMora = r.origen === 'Inicio MORA'
+    const etiqueta = inicioMora ? `Inicio en mora · ${r.grado_mora || 'Sin dato'}` : 'Inicio activa'
+    return `<tr><td>${etiqueta}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`
+  }).join('') : '<tr><td colspan="4">Sin datos. Ejecutá la actualización de KPIs.</td></tr>'
+  const tablaPreferencias = (rows, campo) => rows.length
+    ? rows.map(r => `<tr><td>${r[campo] || 'Sin dato'}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piCompradores)}</td></tr>`).join('')
+    : '<tr><td colspan="3">Sin datos para este período.</td></tr>'
+
   document.getElementById('panel-objetivo').innerHTML = `
     <div class="card"><h3 style="margin-top:0">Objetivo: PI activos sin consumo = ${fm(totPI)}</h3>
       <table><thead><tr><th>Períodos sin compra</th><th>Cuentas</th><th>%</th></tr></thead>
@@ -706,6 +721,31 @@ function render(){
         <tr class="tot"><td>Total</td><td>${fm(totPI)}</td><td>100 %</td></tr>
       </tbody></table>
       <p class="note">Re-ejecutá calcular_informe_kpis.py si esta tabla está vacía (versión nueva del script).</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Situación actual de los PI según cómo comenzaron</h3>
+      <p class="note">Compara el estado inicial con el actual: cuántos de los que comenzaron activos siguen activos y cuántos de los que comenzaron en mora hoy están activos, separados por grado de mora.</p>
+      <table><thead><tr><th>Situación al inicio</th><th>Cuentas al inicio</th><th>Activas hoy</th><th>% que sigue activa</th></tr></thead>
+        <tbody>${tablaEstado}
+          <tr class="tot"><td>Total PI</td><td>${fm(piIniTotal)}</td><td>${fm(piActTotal)}</td><td>${pct(piActTotal,piIniTotal)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+      <div class="card">
+        <h3 style="margin-top:0">Rubros más elegidos</h3>
+        <p class="note">Sobre ${fm(piCompradores)} cuentas PI activas que compraron. Se cuenta cada cuenta una sola vez.</p>
+        <table><thead><tr><th>Rubro</th><th>Cuentas</th><th>%</th></tr></thead>
+          <tbody>${tablaPreferencias(piRubros,'rubro')}</tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Comercios más elegidos</h3>
+        <p class="note">Por cantidad de cuentas únicas compradoras, no por cupones ni por pesos.</p>
+        <table><thead><tr><th>Comercio</th><th>Cuentas</th><th>%</th></tr></thead>
+          <tbody>${tablaPreferencias(piComercios,'comercio')}</tbody>
+        </table>
+      </div>
     </div>`
 
   const hist = P.altas_hist || []
