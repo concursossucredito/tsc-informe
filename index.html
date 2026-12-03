@@ -753,8 +753,6 @@ function render(){
   const interanual = P.altas_interanual || {}
   const iaC = Number(interanual.cuentas||0), iaU = Number(interanual.con_uso||0)
   const iaPct = iaC ? 100*iaU/iaC : 0
-  const iaDelta = actC - iaC
-  const iaDeltaPct = iaC ? 100*iaDelta/iaC : (actC ? 100 : 0)
   const altasVend = P.altas_vendedores || []
   const altasSuc = P.altas_sucursales || []
   const conclAltas = P.conclusiones_altas || []
@@ -762,6 +760,8 @@ function render(){
   const antC = Number(altasCmp.ant_cuentas||0), antU = Number(altasCmp.ant_uso||0)
   const pvAnt = altasCmp.pv_ant || '—'
   const pctAct = actC ? (100*actU/actC) : 0
+  const iaDelta = actC - iaC
+  const iaDeltaPct = iaC ? 100*iaDelta/iaC : (actC ? 100 : 0)
   const pctAnt = antC ? (100*antU/antC) : 0
   const deltaC = actC - antC
   const deltaPct = Math.round((pctAct - pctAnt)*10)/10
