@@ -702,7 +702,7 @@ function render(){
   const piEstado = P.pi_estado_resumen || []
   const piRubros = P.pi_rubros || []
   const piComercios = P.pi_comercios || []
-  const piCompradores = Number(P.pi_compradores || 0)
+  const piTotalPreferencias = Number(P.pi_total_preferencias || 0)
   const piSinDetalle = P.pi_sin_consumo_detalle || {}
   const piIniTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_inicio||0),0)
   const piActTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_activas||0),0)
@@ -714,7 +714,7 @@ function render(){
     return `<tr><td>${etiqueta}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}</td><td>${fm(r.cuentas_consumieron||0)}</td><td>${fm(r.cuentas_pendientes||0)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`
   }).join('') : '<tr><td colspan="6">Sin datos. Ejecutá la actualización de KPIs.</td></tr>'
   const tablaPreferencias = (rows, campo) => rows.length
-    ? rows.map((r,i) => `<tr><td><strong>${i+1}.</strong> ${r[campo] || 'Sin dato'}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piCompradores)}</td></tr>`).join('')
+    ? rows.map((r,i) => `<tr><td><strong>${i+1}.</strong> ${r[campo] || 'Sin dato'}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piTotalPreferencias)}</td></tr>`).join('')
     : '<tr><td colspan="3">Sin datos para este período.</td></tr>'
 
   document.getElementById('panel-objetivo').innerHTML = `
@@ -743,14 +743,14 @@ function render(){
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
       <div class="card">
         <h3 style="margin-top:0">Top 10 · Rubros favoritos de PI</h3>
-        <p class="note">Rubro favorito informado en la última foto de periodo_actual, para ${fm(piCompradores)} cuentas PI activas que compraron en el período. Cada cuenta se cuenta una sola vez.</p>
+        <p class="note">Rubro favorito registrado en la última foto de periodo_actual para todos los PI analizados, hayan comprado o no. El porcentaje se calcula sobre el total de PI analizados; cada cuenta se cuenta una sola vez.</p>
         <table><thead><tr><th>Rubro</th><th>Cuentas</th><th>%</th></tr></thead>
           <tbody>${tablaPreferencias(piRubros,'rubro')}</tbody>
         </table>
       </div>
       <div class="card">
         <h3 style="margin-top:0">Top 15 · Comercios favoritos de PI</h3>
-        <p class="note">Nombre de fantasía favorito informado en la última foto de periodo_actual, por cantidad de cuentas únicas compradoras; no por cupones ni por pesos.</p>
+        <p class="note">Nombre de fantasía favorito registrado en la última foto de periodo_actual para todos los PI analizados, hayan comprado o no. El porcentaje se calcula sobre el total de PI analizados; cada cuenta se cuenta una sola vez.</p>
         <table><thead><tr><th>Comercio</th><th>Cuentas</th><th>%</th></tr></thead>
           <tbody>${tablaPreferencias(piComercios,'comercio')}</tbody>
         </table>
