@@ -742,15 +742,15 @@ function render(){
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
       <div class="card">
-        <h3 style="margin-top:0">Top 10 · Rubros elegidos por PI</h3>
-        <p class="note">Se muestran los nombres de los rubros preferidos por ${fm(piCompradores)} cuentas PI activas que compraron. Cada cuenta se cuenta una sola vez.</p>
+        <h3 style="margin-top:0">Top 10 · Rubros favoritos de PI</h3>
+        <p class="note">Rubro favorito informado en la última foto de periodo_actual, para ${fm(piCompradores)} cuentas PI activas que compraron en el período. Cada cuenta se cuenta una sola vez.</p>
         <table><thead><tr><th>Rubro</th><th>Cuentas</th><th>%</th></tr></thead>
           <tbody>${tablaPreferencias(piRubros,'rubro')}</tbody>
         </table>
       </div>
       <div class="card">
-        <h3 style="margin-top:0">Top 15 · Comercios elegidos por PI</h3>
-        <p class="note">Se muestran los nombres de los comercios preferidos, por cantidad de cuentas únicas compradoras; no por cupones ni por pesos.</p>
+        <h3 style="margin-top:0">Top 15 · Comercios favoritos de PI</h3>
+        <p class="note">Nombre de fantasía favorito informado en la última foto de periodo_actual, por cantidad de cuentas únicas compradoras; no por cupones ni por pesos.</p>
         <table><thead><tr><th>Comercio</th><th>Cuentas</th><th>%</th></tr></thead>
           <tbody>${tablaPreferencias(piComercios,'comercio')}</tbody>
         </table>
