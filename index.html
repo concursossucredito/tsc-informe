@@ -371,6 +371,12 @@ tbody tr:hover td { background:#fafbfc; }
 .concl-list li{margin:6px 0;line-height:1.4}
 td.ok{color:#1a7f4b;font-weight:600}
 td.ko{color:#c0392b;font-weight:600}
+.pi-rubro-row{cursor:pointer}
+.pi-rubro-row:hover td,.pi-rubro-row.pi-rubro-active td{background:#fff7bf!important}
+.pi-rubro-link{color:#655900;font-weight:700;text-decoration:underline;text-decoration-color:#e1d34c;text-underline-offset:3px}
+.pi-commerce-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 10px;font-size:13px}
+.pi-commerce-heading button[hidden]{display:none}
+
 </style>
 </head>
 <body>
@@ -413,7 +419,7 @@ td.ko{color:#c0392b;font-weight:600}
     <button type="button" data-p="cuadro">Cuadro</button>
     <button type="button" data-p="suman">Suman</button>
     <button type="button" data-p="restan">Restan</button>
-    <button type="button" data-p="objetivo">Objetivo PI</button>
+    <button type="button" data-p="objetivo">PI · Rubros y comercios</button>
     <button type="button" data-p="altas">Altas</button>
     <button type="button" data-p="cobranza">Cobranza</button>
     <button type="button" data-p="campanas">Campañas</button>
@@ -693,69 +699,73 @@ function render(){
         <tr class="res"><td>Total máximo</td><td>${fm(d.restan_max)}</td></tr>
       </tbody></table></div>`
 
-  const buckets = P.psc_buckets || []
-  const order = ['1-2','3-4','5-6','7+','vacio']
-  const labels = {'1-2':'1 a 2','3-4':'3 a 4','5-6':'5 a 6','7+':'7 o más','vacio':'Sin dato'}
-  const bmap = Object.fromEntries(buckets.map(b=>[b.bucket, Number(b.cuentas)]))
-  const totPI = d.pi_sin_consumo || order.reduce((s,k)=>s+(bmap[k]||0),0)
-
-  const piEstado = P.pi_estado_resumen || []
-  const piRubros = P.pi_rubros || []
-  const piComercios = P.pi_comercios || []
-  const piTotalPreferencias = Number(P.pi_total_preferencias || 0)
-  const piSinDetalle = P.pi_sin_consumo_detalle || {}
-  const piIniTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_inicio||0),0)
-  const piActTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_activas||0),0)
-  const piConsumieronTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_consumieron||0),0)
-  const piPendientesTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_pendientes||0),0)
+  const piEstado = P.pi_estado_resumen || [];
+  const piRubros = P.pi_rubros || [];
+  const piComercios = P.pi_comercios || [];
+  const piComerciosPorRubro = P.pi_comercios_por_rubro || [];
+  const piTotalPreferencias = Number(P.pi_total_preferencias || 0);
+  const piIniTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_inicio||0),0);
+  const piActTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_activas||0),0);
+  const escPI = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const tablaEstado = piEstado.length ? piEstado.map(r => {
-    const inicioMora = r.origen === 'Inicio MORA'
-    const etiqueta = inicioMora ? `Inicio en mora · ${r.grado_mora || 'Sin dato'}` : 'Inicio activa'
-    return `<tr><td>${etiqueta}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}</td><td>${fm(r.cuentas_consumieron||0)}</td><td>${fm(r.cuentas_pendientes||0)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`
-  }).join('') : '<tr><td colspan="6">Sin datos. Ejecutá la actualización de KPIs.</td></tr>'
+    const inicioMora = r.origen === 'Inicio MORA';
+    const etiqueta = inicioMora ? `Inicio en mora · ${r.grado_mora || 'Sin dato'}` : 'Inicio activa';
+    return `<tr><td>${escPI(etiqueta)}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`;
+  }).join('') : '<tr><td colspan="4">Sin datos. Ejecutá la actualización de KPIs.</td></tr>';
   const tablaPreferencias = (rows, campo) => rows.length
-    ? rows.map((r,i) => `<tr><td><strong>${i+1}.</strong> ${r[campo] || 'Sin dato'}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piTotalPreferencias)}</td></tr>`).join('')
-    : '<tr><td colspan="3">Sin datos para este período.</td></tr>'
+    ? rows.map((r,i) => `<tr><td><strong>${i+1}.</strong> ${escPI(r[campo] || 'Sin dato')}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piTotalPreferencias)}</td></tr>`).join('')
+    : '<tr><td colspan="3">Sin datos para este período.</td></tr>';
+  let rubroPISeleccionado = '';
+  const renderComerciosPI = rubro => {
+    const rows = rubro
+      ? piComerciosPorRubro.filter(r => String(r.rubro||'').trim().toLocaleLowerCase('es') === rubro.trim().toLocaleLowerCase('es'))
+          .sort((a,b)=>Number(b.cuentas||0)-Number(a.cuentas||0) || String(a.comercio||'').localeCompare(String(b.comercio||''),'es'))
+          .slice(0,15)
+      : piComercios;
+    const body = rows.length
+      ? rows.map((r,i)=>`<tr><td><strong>${i+1}.</strong> ${escPI(r.comercio||'Sin dato')}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piTotalPreferencias)}</td></tr>`).join('')
+      : '<tr><td colspan="3">No hay comercios asociados a este rubro en los datos disponibles.</td></tr>';
+    return `<div class="pi-commerce-heading"><strong>${rubro ? 'Comercios de '+escPI(rubro) : 'Todos los comercios favoritos'}</strong><button type="button" class="btn ghost" id="pi-commerce-reset" ${rubro ? '' : 'hidden'}>Ver todos</button></div><table><thead><tr><th>Comercio</th><th>Cuentas</th><th>% del total PI</th></tr></thead><tbody>${body}</tbody></table>`;
+  };
 
   document.getElementById('panel-objetivo').innerHTML = `
-    <div class="card"><h3 style="margin-top:0">Objetivo: PI activos sin consumo = ${fm(totPI)}</h3>
-      <p class="note">Incluye únicamente cuentas que hoy están activas y no registraron consumo: las que comenzaron activas y las que comenzaron en mora y luego se pusieron al día.</p>
-      <div class="g4" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:12px 0">
-        <div class="tile"><small>Iniciaron activas · siguen activas sin consumo</small><b>${fm(piSinDetalle.inicio_activa||0)}</b></div>
-        <div class="tile"><small>Iniciaron en mora · hoy activas sin consumo</small><b>${fm(piSinDetalle.salio_mora_activa||0)}</b></div>
-      </div>
-      <table><thead><tr><th>Períodos sin compra</th><th>Cuentas</th><th>%</th></tr></thead>
-      <tbody>${order.map(k=>{ const n=bmap[k]||0; return `<tr><td>${labels[k]}</td><td>${fm(n)}</td><td>${pct(n,totPI)}</td></tr>` }).join('')}
-        <tr class="tot"><td>Total</td><td>${fm(totPI)}</td><td>100 %</td></tr>
-      </tbody></table>
-      <p class="note">Re-ejecutá calcular_informe_kpis.py si esta tabla está vacía (versión nueva del script).</p>
-    </div>
     <div class="card">
-      <h3 style="margin-top:0">Situación actual de los PI según cómo comenzaron</h3>
-      <p class="note">De las cuentas que hoy siguen activas, distingue cuáles ya consumieron y cuáles todavía están pendientes de convertir. Se considera consumo si registraron compras, débitos positivos o préstamos desde el inicio del período.</p>
-      <table><thead><tr><th>Situación al inicio</th><th>Cuentas al inicio</th><th>Activas hoy</th><th>Consumieron</th><th>Pendientes de convertir</th><th>% que sigue activa</th></tr></thead>
+      <h3 style="margin-top:0">Situación inicial de los PI</h3>
+      <p class="note">Compara cómo comenzaron los PI con cuántos continúan activos hoy. En los que comenzaron en mora, se muestra cada grado por separado.</p>
+      <table><thead><tr><th>Situación al inicio</th><th>Cuentas al inicio</th><th>Activas hoy</th><th>% que sigue activa</th></tr></thead>
         <tbody>${tablaEstado}
-          <tr class="tot"><td>Total PI</td><td>${fm(piIniTotal)}</td><td>${fm(piActTotal)}</td><td>${fm(piConsumieronTotal)}</td><td>${fm(piPendientesTotal)}</td><td>${pct(piActTotal,piIniTotal)}</td></tr>
+          <tr class="tot"><td>Total PI</td><td>${fm(piIniTotal)}</td><td>${fm(piActTotal)}</td><td>${pct(piActTotal,piIniTotal)}</td></tr>
         </tbody>
       </table>
-      <p class="note"><strong>${fm(piPendientesTotal)} cuentas</strong> siguen activas pero todavía no consumieron: son las que faltan convertir para evitar que se caigan. Este total debe coincidir con el objetivo de PI activos sin consumo.</p>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
-      <div class="card">
-        <h3 style="margin-top:0">Top 10 · Rubros favoritos de PI</h3>
-        <p class="note">Rubro favorito registrado en la última foto de periodo_actual para todos los PI analizados, hayan comprado o no. El porcentaje se calcula sobre el total de PI analizados; cada cuenta se cuenta una sola vez.</p>
-        <table><thead><tr><th>Rubro</th><th>Cuentas</th><th>%</th></tr></thead>
-          <tbody>${tablaPreferencias(piRubros,'rubro')}</tbody>
-        </table>
-      </div>
-      <div class="card">
-        <h3 style="margin-top:0">Top 15 · Comercios favoritos de PI</h3>
-        <p class="note">Nombre de fantasía favorito registrado en la última foto de periodo_actual para todos los PI analizados, hayan comprado o no. El porcentaje se calcula sobre el total de PI analizados; cada cuenta se cuenta una sola vez.</p>
-        <table><thead><tr><th>Comercio</th><th>Cuentas</th><th>%</th></tr></thead>
-          <tbody>${tablaPreferencias(piComercios,'comercio')}</tbody>
-        </table>
-      </div>
-    </div>`
+    <div class="card">
+      <h3 style="margin-top:0">Top 10 · Rubros favoritos de PI</h3>
+      <p class="note">Tocá un rubro para ver qué comercios aparecen asociados. Los porcentajes se calculan sobre el total de PI analizados; cada cuenta se cuenta una sola vez.</p>
+      <table><thead><tr><th>Rubro favorito · tocar para filtrar</th><th>Cuentas</th><th>% del total PI</th></tr></thead>
+        <tbody>${piRubros.length ? piRubros.map((r,i)=>`<tr class="pi-rubro-row" data-pi-rubro="${encodeURIComponent(String(r.rubro||''))}" tabindex="0" role="button" aria-label="Ver comercios de ${escPI(r.rubro)}"><td><strong>${i+1}.</strong> <span class="pi-rubro-link">${escPI(r.rubro||'Sin dato')}</span></td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piTotalPreferencias)}</td></tr>`).join('') : '<tr><td colspan="3">Sin datos para este período.</td></tr>'}</tbody>
+      </table>
+    </div>
+    <div class="card" id="pi-commerce-card">
+      <h3 style="margin-top:0">Top 15 · Comercios favoritos de PI</h3>
+      <p class="note">Al elegir un rubro arriba, este ranking se filtra y muestra solamente los comercios vinculados con ese rubro.</p>
+      <div id="pi-commerce-table">${renderComerciosPI('')}</div>
+    </div>`;
+
+  const piPanel = document.getElementById('panel-objetivo');
+  const elegirRubroPI = encoded => {
+    rubroPISeleccionado = encoded ? decodeURIComponent(encoded) : '';
+    piPanel.querySelectorAll('.pi-rubro-row').forEach(row => {
+      const active = row.dataset.piRubro === encodeURIComponent(rubroPISeleccionado);
+      row.classList.toggle('pi-rubro-active', !!rubroPISeleccionado && active);
+      row.setAttribute('aria-pressed', String(!!rubroPISeleccionado && active));
+    });
+    document.getElementById('pi-commerce-table').innerHTML = renderComerciosPI(rubroPISeleccionado);
+    document.getElementById('pi-commerce-reset')?.addEventListener('click',()=>elegirRubroPI(''));
+  };
+  piPanel.querySelectorAll('.pi-rubro-row').forEach(row => {
+    row.addEventListener('click',()=>elegirRubroPI(row.dataset.piRubro));
+    row.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();elegirRubroPI(row.dataset.piRubro);}});
+  });
 
   const hist = P.altas_hist || []
   const altasCmp = P.altas_cmp || {}
