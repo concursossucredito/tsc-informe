@@ -371,6 +371,16 @@ tbody tr:hover td { background:#fafbfc; }
 .concl-list li{margin:6px 0;line-height:1.4}
 td.ok{color:#1a7f4b;font-weight:600}
 td.ko{color:#c0392b;font-weight:600}
+
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+th.sortable:hover{color:#2867b2}
+th.sortable .sort-ind{opacity:.45;font-size:.75em;margin-left:4px}
+tr.totales td{font-weight:700;background:#f1f5f9;border-top:2px solid #e6e8eb}
+.badge-baja{display:inline-block;padding:2px 8px;border-radius:999px;background:#fef2f2;color:#b91c1c;font-size:.8rem;font-weight:600}
+.badge-suba{display:inline-block;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:.8rem;font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.g2{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -450,6 +460,42 @@ const sb = supabase.createClient(SUPABASE_URL, KEY)
 const EMAIL_SUPABASE_URL = 'https://tqiuaywhgelhvrpeqghz.supabase.co'
 const EMAIL_KEY = 'sb_publishable_N02WnQDxVUi3FemT5EtESQ_GNcaDK75'
 const sbEmail = supabase.createClient(EMAIL_SUPABASE_URL, EMAIL_KEY)
+
+
+function makeSortable(table){
+  if(!table || table.dataset.sortable==='1') return;
+  table.dataset.sortable='1';
+  const ths=[...table.querySelectorAll('thead th')];
+  ths.forEach((th, idx)=>{
+    th.classList.add('sortable');
+    if(!th.querySelector('.sort-ind')) th.innerHTML = th.textContent.trim() + ' <span class="sort-ind">↕</span>';
+    th.addEventListener('click', ()=>{
+      const tbody=table.tBodies[0];
+      if(!tbody) return;
+      const rows=[...tbody.querySelectorAll('tr')].filter(r=>!r.classList.contains('totales') && !r.classList.contains('tot'));
+      const tot=tbody.querySelector('tr.totales, tr.tot');
+      const asc = th.dataset.dir!=='asc';
+      ths.forEach(h=>{h.dataset.dir=''; const ind=h.querySelector('.sort-ind'); if(ind) ind.textContent='↕';});
+      th.dataset.dir = asc?'asc':'desc';
+      const ind=th.querySelector('.sort-ind'); if(ind) ind.textContent = asc?'↑':'↓';
+      const parse = (td)=>{
+        let s=(td?.textContent||'').trim().replace(/\./g,'').replace(',','.').replace('%','').replace(/\s/g,'').replace('+','');
+        const n=parseFloat(s);
+        return isNaN(n)?(td?.textContent||'').toLowerCase():n;
+      };
+      rows.sort((a,b)=>{
+        const av=parse(a.children[idx]), bv=parse(b.children[idx]);
+        if(typeof av==='number' && typeof bv==='number') return asc?av-bv:bv-av;
+        return asc?String(av).localeCompare(String(bv),'es'):String(bv).localeCompare(String(av),'es');
+      });
+      rows.forEach(r=>tbody.appendChild(r));
+      if(tot) tbody.appendChild(tot);
+    });
+  });
+}
+function enhanceTables(root){
+  (root||document).querySelectorAll('table.sortable-table').forEach(makeSortable);
+}
 
 function fm(n){
   if(n==null||n==='') return '—'
@@ -728,7 +774,7 @@ function render(){
   const digPctVol = digNc ? Math.round((100*(digAc-digNc)/digNc)*10)/10 : (digAc?100:0)
   const digShare = actC ? Math.round((100*digAc/actC)*10)/10 : 0
   const digSuc = P.altas_digital_sucursales || []
-  const digSucRows = digSuc.map(r=>{
+  const digSucRowsBody = digSuc.map(r=>{
     const c=Number(r.cuentas||0), u=Number(r.con_uso||0), dlt=Number(r.delta_cuentas||0)
     const dltPct = r.delta_pct_cuentas!=null ? Number(r.delta_pct_cuentas) : (Number(r.cuentas_ant)?100*dlt/Number(r.cuentas_ant):0)
     const pu = r.pct_uso!=null ? Number(r.pct_uso) : (c?100*u/c:0)
@@ -742,9 +788,11 @@ function render(){
       <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
       <td class="${dltCls}">${dltPct>0?'+':''}${Number(dltPct).toFixed(1).replace('.',',')} %</td>
     </tr>`
-  }).join('') || '<tr><td colspan="7">Sin altas digitales con el criterio actual (DIGITAL|ONLINE|WEB|APP).</td></tr>'
+  }).join('')
+  const digSucRows = digSucRowsBody || '<tr><td colspan="7">Sin altas digitales con el criterio actual.</td></tr>'
 
-  const vendRows = altasVend.slice(0, 25).map(r=>{
+  const vendSlice = altasVend.slice(0, 25)
+  const vendRowsBody = vendSlice.map(r=>{
     const c=Number(r.cuentas||0), u=Number(r.con_uso||0), dlt=Number(r.delta_cuentas||0)
     const pu = r.pct_uso!=null ? Number(r.pct_uso) : (c?100*u/c:0)
     const dltCls = dlt>0?'ok':(dlt<0?'ko':'')
@@ -759,20 +807,39 @@ function render(){
       <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
       <td class="${dltCls}">${dltPct>0?'+':''}${Number(dltPct).toFixed(1).replace('.',',')} %</td>
     </tr>`
-  }).join('') || '<tr><td colspan="8">Sin datos de vendedores. Corré calcular_informe_kpis.py actualizado.</td></tr>'
-  const sucRows = altasSuc.map(r=>{
+  }).join('')
+  const vTotC = vendSlice.reduce((s,r)=>s+Number(r.cuentas||0),0)
+  const vTotU = vendSlice.reduce((s,r)=>s+Number(r.con_uso||0),0)
+  const vTotAnt = vendSlice.reduce((s,r)=>s+Number(r.cuentas_ant||0),0)
+  const vTotDlt = vTotC - vTotAnt
+  const vTotDltPct = vTotAnt ? Math.round(100*vTotDlt/vTotAnt*10)/10 : 0
+  const vTotPu = vTotC ? 100*vTotU/vTotC : 0
+  const vendTotRow = `<tr class="totales"><td colspan="2">TOTAL top 25</td><td>${fm(vTotC)}</td><td>${fm(vTotU)}</td><td>${vTotPu.toFixed(1).replace('.',',')} %</td><td>${fm(vTotAnt)}</td><td class="${vTotDlt>=0?'ok':'ko'}">${vTotDlt>0?'+':''}${fm(vTotDlt)}</td><td class="${vTotDlt>=0?'ok':'ko'}">${vTotDltPct>0?'+':''}${String(vTotDltPct).replace('.',',')} %</td></tr>`
+  const vendRows = (vendRowsBody || '<tr><td colspan="8">Sin datos de vendedores.</td></tr>') + (vendRowsBody ? vendTotRow : '')
+  const sucRowsBody = altasSuc.map(r=>{
     const c=Number(r.cuentas||0), u=Number(r.con_uso||0), dlt=Number(r.delta_cuentas||0)
+    const ant=Number(r.cuentas_ant||0)
     const pu = r.pct_uso!=null ? Number(r.pct_uso) : (c?100*u/c:0)
+    const dltPct = r.delta_pct_cuentas!=null ? Number(r.delta_pct_cuentas) : (ant?Math.round(100*dlt/ant*10)/10:0)
     const dltCls = dlt>0?'ok':(dlt<0?'ko':'')
     return `<tr>
       <td>${r.sucursal||'—'}</td>
       <td>${fm(c)}</td>
       <td>${fm(u)}</td>
       <td>${pu.toFixed(1).replace('.',',')} %</td>
-      <td>${fm(Number(r.cuentas_ant||0))}</td>
+      <td>${fm(ant)}</td>
       <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
+      <td class="${dltCls}">${dltPct>0?'+':''}${Number(dltPct).toFixed(1).replace('.',',')} %</td>
     </tr>`
-  }).join('') || '<tr><td colspan="6">Sin datos de sucursal.</td></tr>'
+  }).join('')
+  const sucTotC = altasSuc.reduce((s,r)=>s+Number(r.cuentas||0),0)
+  const sucTotU = altasSuc.reduce((s,r)=>s+Number(r.con_uso||0),0)
+  const sucTotAnt = altasSuc.reduce((s,r)=>s+Number(r.cuentas_ant||0),0)
+  const sucTotDlt = sucTotC - sucTotAnt
+  const sucTotDltPct = sucTotAnt ? Math.round(100*sucTotDlt/sucTotAnt*10)/10 : 0
+  const sucTotPu = sucTotC ? 100*sucTotU/sucTotC : 0
+  const sucTotRow = `<tr class="totales"><td>TOTAL</td><td>${fm(sucTotC)}</td><td>${fm(sucTotU)}</td><td>${sucTotPu.toFixed(1).replace('.',',')} %</td><td>${fm(sucTotAnt)}</td><td class="${sucTotDlt>=0?'ok':'ko'}">${sucTotDlt>0?'+':''}${fm(sucTotDlt)}</td><td class="${sucTotDlt>=0?'ok':'ko'}">${sucTotDltPct>0?'+':''}${String(sucTotDltPct).replace('.',',')} %</td></tr>`
+  const sucRows = (sucRowsBody || '<tr><td colspan="7">Sin datos de sucursal.</td></tr>') + (sucRowsBody ? sucTotRow : '')
   const conclHtml = conclAltas.length
     ? `<ul class="concl-list">${conclAltas.map(x=>`<li>${x}</li>`).join('')}</ul>`
     : `<p class="note">Sin conclusiones aún. Actualizá el script de KPIs y volvé a correr.</p>`
@@ -793,7 +860,7 @@ function render(){
     </div>
     <div class="card">
       <h3 style="margin-top:0">Altas digitales (unificado)</h3>
-      <p class="note">Criterio: vendedor / grupo / sucursal con DIGITAL, ONLINE, WEB, APP u ONBOARD. Misma altura de ciclo 21→20.</p>
+      <p class="note">Criterio: vendedor / grupo / sucursal con DIGITAL, ONLINE, WEB, APP u ONBOARD. Misma altura de ciclo 21→20. No entran en el top de vendedores.</p>
       <div class="g4" style="margin-bottom:12px">
         <div class="tile"><small>Digital a hoy</small><b>${fm(digAc)}</b><em>${digShare.toFixed(1).replace('.',',')} % del total · ${digPctAct.toFixed(1).replace('.',',')} % uso</em></div>
         <div class="tile"><small>Mismo día ant.</small><b>${fm(digNc)}</b><em>${digNc?((100*digNu/digNc).toFixed(1).replace('.',',')):'0'} % uso</em></div>
@@ -802,7 +869,7 @@ function render(){
       </div>
       <h3>Digital por sucursal</h3>
       <div class="tbl-wrap">
-        <table>
+        <table class="sortable-table">
           <thead><tr>
             <th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Ant. mismo día</th><th>Δ</th><th>Δ %</th>
           </tr></thead>
@@ -811,24 +878,52 @@ function render(){
       </div>
     </div>
     <div class="card">
+      <h3 style="margin-top:0">Mayores bajas / subas (vendedor total)</h3>
+      <p class="note">Suma todas las sucursales del vendedor · misma altura de ciclo. Acá se ve el dato de la conclusión (ej. −46 y el %).</p>
+      <div class="g2" style="margin-bottom:8px">
+        <div>
+          <div style="font-size:.8rem;font-weight:600;margin-bottom:6px;color:#b91c1c">Mayores bajas</div>
+          ${(P.altas_mayores_bajas||[]).slice(0,5).map(r=>{
+            const d=Number(r.delta_cuentas||0), dp=Number(r.delta_pct_cuentas||0);
+            return `<div style="padding:8px 0;border-bottom:1px solid var(--bd)">
+              <strong>${r.vendedor||'—'}</strong>
+              <span class="badge-baja">${d} · ${String(dp).replace('.',',')}%</span>
+              <div style="font-size:.8rem;color:var(--mu)">${fm(Number(r.cuentas||0))} vs ${fm(Number(r.cuentas_ant||0))} mismo día · ${r.n_sucursales||'—'} suc.</div>
+            </div>`
+          }).join('') || '<div class="note">Sin bajas</div>'}
+        </div>
+        <div>
+          <div style="font-size:.8rem;font-weight:600;margin-bottom:6px;color:#047857">Mayores subas</div>
+          ${(P.altas_mayores_subas||[]).slice(0,5).map(r=>{
+            const d=Number(r.delta_cuentas||0), dp=Number(r.delta_pct_cuentas||0);
+            return `<div style="padding:8px 0;border-bottom:1px solid var(--bd)">
+              <strong>${r.vendedor||'—'}</strong>
+              <span class="badge-suba">+${d} · ${dp>0?'+':''}${String(dp).replace('.',',')}%</span>
+              <div style="font-size:.8rem;color:var(--mu)">${fm(Number(r.cuentas||0))} vs ${fm(Number(r.cuentas_ant||0))} mismo día</div>
+            </div>`
+          }).join('') || '<div class="note">Sin subas</div>'}
+        </div>
+      </div>
+    </div>
+    <div class="card">
       <h3>Por vendedor (top 25 · sin digitales)</h3>
-      <p class="note">Las altas digitales no entran acá: van en el bloque “Altas digitales”.</p>
+      <p class="note">Sin digitales. Click en el título de columna para ordenar. Total del top 25 al pie.</p>
       <p class="note">Volumen, activación (% uso) y variación vs el período de venta anterior.</p>
       <div class="tbl-wrap">
-        <table>
+        <table class="sortable-table">
           <thead><tr>
             <th>Vendedor</th><th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Ant. mismo día</th><th>Δ</th><th>Δ %</th>
           </tr></thead>
-          <tbody>${vendRows}</tbody>
+          </tablePLACEHOLDER_V
         </table>
       </div>
     </div>
     <div class="card">
       <h3>Por sucursal</h3>
       <div class="tbl-wrap">
-        <table>
+        <table class="sortable-table">
           <thead><tr>
-            <th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Altas ant.</th><th>Δ</th>
+            <th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Ant. mismo día</th><th>Δ</th><th>Δ %</th>
           </tr></thead>
           <tbody>${sucRows}</tbody>
         </table>
@@ -837,7 +932,8 @@ function render(){
     <div class="card">
       <h3 style="margin-top:0">Altas por período</h3>
       <p class="note">Comparación mensual de altas registradas y cuentas que tuvieron uso. El período en curso se muestra con línea punteada.</p>
-      <div class="chart-wrap" style="height:280px"><canvas id="chartAltasResumen"></canvas></div>
+      <div class="chart-wrap" style="height:280px"><canvas id="enhanceTables(document.getElementById('panel-altas'));
+  chartAltasResumen"></canvas></div>
       <h3 style="margin-top:18px">Altas acumuladas por día del período</h3>
       <p class="note">Cada línea muestra cómo se fueron acumulando las altas durante el mes. Permite comparar el ritmo del período actual con los meses anteriores.</p>
       <div class="chart-wrap" style="height:320px"><canvas id="chartAltasEvolucion"></canvas></div>
