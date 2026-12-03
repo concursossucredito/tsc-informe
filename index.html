@@ -706,11 +706,13 @@ function render(){
   const piSinDetalle = P.pi_sin_consumo_detalle || {}
   const piIniTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_inicio||0),0)
   const piActTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_activas||0),0)
+  const piConsumieronTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_consumieron||0),0)
+  const piPendientesTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_pendientes||0),0)
   const tablaEstado = piEstado.length ? piEstado.map(r => {
     const inicioMora = r.origen === 'Inicio MORA'
     const etiqueta = inicioMora ? `Inicio en mora · ${r.grado_mora || 'Sin dato'}` : 'Inicio activa'
-    return `<tr><td>${etiqueta}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`
-  }).join('') : '<tr><td colspan="4">Sin datos. Ejecutá la actualización de KPIs.</td></tr>'
+    return `<tr><td>${etiqueta}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}</td><td>${fm(r.cuentas_consumieron||0)}</td><td>${fm(r.cuentas_pendientes||0)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`
+  }).join('') : '<tr><td colspan="6">Sin datos. Ejecutá la actualización de KPIs.</td></tr>'
   const tablaPreferencias = (rows, campo) => rows.length
     ? rows.map((r,i) => `<tr><td><strong>${i+1}.</strong> ${r[campo] || 'Sin dato'}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piCompradores)}</td></tr>`).join('')
     : '<tr><td colspan="3">Sin datos para este período.</td></tr>'
@@ -730,12 +732,13 @@ function render(){
     </div>
     <div class="card">
       <h3 style="margin-top:0">Situación actual de los PI según cómo comenzaron</h3>
-      <p class="note">Compara el estado inicial con el actual: cuántos de los que comenzaron activos siguen activos y cuántos de los que comenzaron en mora hoy están activos, separados por grado de mora.</p>
-      <table><thead><tr><th>Situación al inicio</th><th>Cuentas al inicio</th><th>Activas hoy</th><th>% que sigue activa</th></tr></thead>
+      <p class="note">De las cuentas que hoy siguen activas, distingue cuáles ya consumieron y cuáles todavía están pendientes de convertir. Se considera consumo si registraron compras, débitos positivos o préstamos desde el inicio del período.</p>
+      <table><thead><tr><th>Situación al inicio</th><th>Cuentas al inicio</th><th>Activas hoy</th><th>Consumieron</th><th>Pendientes de convertir</th><th>% que sigue activa</th></tr></thead>
         <tbody>${tablaEstado}
-          <tr class="tot"><td>Total PI</td><td>${fm(piIniTotal)}</td><td>${fm(piActTotal)}</td><td>${pct(piActTotal,piIniTotal)}</td></tr>
+          <tr class="tot"><td>Total PI</td><td>${fm(piIniTotal)}</td><td>${fm(piActTotal)}</td><td>${fm(piConsumieronTotal)}</td><td>${fm(piPendientesTotal)}</td><td>${pct(piActTotal,piIniTotal)}</td></tr>
         </tbody>
       </table>
+      <p class="note"><strong>${fm(piPendientesTotal)} cuentas</strong> siguen activas pero todavía no consumieron: son las que faltan convertir para evitar que se caigan. Este total debe coincidir con el objetivo de PI activos sin consumo.</p>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
       <div class="card">
