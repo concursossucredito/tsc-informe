@@ -720,10 +720,35 @@ function render(){
   const pctAnt = antC ? (100*antU/antC) : 0
   const deltaC = actC - antC
   const deltaPct = Math.round((pctAct - pctAnt)*10)/10
+  const deltaPctVol = antC ? Math.round((100*(actC-antC)/antC)*10)/10 : (actC?100:0)
+  const dig = P.altas_digital || {}
+  const digAc = Number(dig.act_cuentas||0), digNc = Number(dig.ant_cuentas||0)
+  const digAu = Number(dig.act_uso||0), digNu = Number(dig.ant_uso||0)
+  const digPctAct = digAc ? 100*digAu/digAc : 0
+  const digPctVol = digNc ? Math.round((100*(digAc-digNc)/digNc)*10)/10 : (digAc?100:0)
+  const digShare = actC ? Math.round((100*digAc/actC)*10)/10 : 0
+  const digSuc = P.altas_digital_sucursales || []
+  const digSucRows = digSuc.map(r=>{
+    const c=Number(r.cuentas||0), u=Number(r.con_uso||0), dlt=Number(r.delta_cuentas||0)
+    const dltPct = r.delta_pct_cuentas!=null ? Number(r.delta_pct_cuentas) : (Number(r.cuentas_ant)?100*dlt/Number(r.cuentas_ant):0)
+    const pu = r.pct_uso!=null ? Number(r.pct_uso) : (c?100*u/c:0)
+    const dltCls = dlt>0?'ok':(dlt<0?'ko':'')
+    return `<tr>
+      <td>${r.sucursal||'—'}</td>
+      <td>${fm(c)}</td>
+      <td>${fm(u)}</td>
+      <td>${pu.toFixed(1).replace('.',',')} %</td>
+      <td>${fm(Number(r.cuentas_ant||0))}</td>
+      <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
+      <td class="${dltCls}">${dltPct>0?'+':''}${Number(dltPct).toFixed(1).replace('.',',')} %</td>
+    </tr>`
+  }).join('') || '<tr><td colspan="7">Sin altas digitales con el criterio actual (DIGITAL|ONLINE|WEB|APP).</td></tr>'
+
   const vendRows = altasVend.slice(0, 25).map(r=>{
     const c=Number(r.cuentas||0), u=Number(r.con_uso||0), dlt=Number(r.delta_cuentas||0)
     const pu = r.pct_uso!=null ? Number(r.pct_uso) : (c?100*u/c:0)
     const dltCls = dlt>0?'ok':(dlt<0?'ko':'')
+    const dltPct = r.delta_pct_cuentas!=null ? Number(r.delta_pct_cuentas) : (Number(r.cuentas_ant)?Math.round(100*dlt/Number(r.cuentas_ant)*10)/10:0)
     return `<tr>
       <td>${r.vendedor||'—'}</td>
       <td>${r.sucursal||'—'}</td>
@@ -732,8 +757,9 @@ function render(){
       <td>${pu.toFixed(1).replace('.',',')} %</td>
       <td>${fm(Number(r.cuentas_ant||0))}</td>
       <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
+      <td class="${dltCls}">${dltPct>0?'+':''}${Number(dltPct).toFixed(1).replace('.',',')} %</td>
     </tr>`
-  }).join('') || '<tr><td colspan="7">Sin datos de vendedores. Corré calcular_informe_kpis.py actualizado.</td></tr>'
+  }).join('') || '<tr><td colspan="8">Sin datos de vendedores. Corré calcular_informe_kpis.py actualizado.</td></tr>'
   const sucRows = altasSuc.map(r=>{
     const c=Number(r.cuentas||0), u=Number(r.con_uso||0), dlt=Number(r.delta_cuentas||0)
     const pu = r.pct_uso!=null ? Number(r.pct_uso) : (c?100*u/c:0)
@@ -756,14 +782,33 @@ function render(){
 
   document.getElementById('panel-altas').innerHTML = `
     <div class="g4" style="margin-bottom:14px">
-      <div class="tile"><small>Altas ${d.periodoventa||''}</small><b>${fm(actC)}</b><em>${fm(actU)} con uso · ${pctAct.toFixed(1).replace('.',',')} %</em></div>
-      <div class="tile"><small>Vs ${pvAnt}</small><b>${fm(antC)}</b><em>${pctAnt.toFixed(1).replace('.',',')} % uso</em></div>
-      <div class="tile ${deltaC>=0?'ok':'ko'}"><small>Δ cuentas</small><b>${deltaC>0?'+':''}${fm(deltaC)}</b><em>vs período anterior</em></div>
-      <div class="tile ${deltaPct>=0?'ok':'ko'}"><small>Δ % uso</small><b>${deltaPct>0?'+':''}${String(deltaPct).replace('.',',')} pp</b><em>puntos porcentuales</em></div>
+      <div class="tile"><small>Altas a hoy ${d.periodoventa||''}</small><b>${fm(actC)}</b><em>${fm(actU)} con uso · ${pctAct.toFixed(1).replace('.',',')} % · ciclo 21→20</em></div>
+      <div class="tile"><small>Mismo día ciclo ant. ${pvAnt}</small><b>${fm(antC)}</b><em>${pctAnt.toFixed(1).replace('.',',')} % uso · no es el mes cerrado</em></div>
+      <div class="tile ${deltaC>=0?'ok':'ko'}"><small>Δ volumen</small><b>${deltaC>0?'+':''}${fm(deltaC)} <span style="font-size:.75em">(${deltaPctVol>0?'+':''}${String(deltaPctVol).replace('.',',')}%)</span></b><em>vs mismo día del ciclo pasado</em></div>
+      <div class="tile ${deltaPct>=0?'ok':'ko'}"><small>Δ % uso</small><b>${deltaPct>0?'+':''}${String(deltaPct).replace('.',',')} pp</b><em>misma altura de ciclo</em></div>
     </div>
     <div class="card">
       <h3 style="margin-top:0">Lectura rápida</h3>
       ${conclHtml}
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Altas digitales (unificado)</h3>
+      <p class="note">Criterio: vendedor / grupo / sucursal con DIGITAL, ONLINE, WEB, APP u ONBOARD. Misma altura de ciclo 21→20.</p>
+      <div class="g4" style="margin-bottom:12px">
+        <div class="tile"><small>Digital a hoy</small><b>${fm(digAc)}</b><em>${digShare.toFixed(1).replace('.',',')} % del total · ${digPctAct.toFixed(1).replace('.',',')} % uso</em></div>
+        <div class="tile"><small>Mismo día ant.</small><b>${fm(digNc)}</b><em>${digNc?((100*digNu/digNc).toFixed(1).replace('.',',')):'0'} % uso</em></div>
+        <div class="tile ${digAc-digNc>=0?'ok':'ko'}"><small>Δ volumen</small><b>${digAc-digNc>0?'+':''}${fm(digAc-digNc)} <span style="font-size:.75em">(${digPctVol>0?'+':''}${String(digPctVol).replace('.',',')}%)</span></b><em>vs mismo día ciclo</em></div>
+        <div class="tile"><small>Con uso hoy</small><b>${fm(digAu)}</b><em>de ${fm(digAc)} digitales</em></div>
+      </div>
+      <h3>Digital por sucursal</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Ant. mismo día</th><th>Δ</th><th>Δ %</th>
+          </tr></thead>
+          <tbody>${digSucRows}</tbody>
+        </table>
+      </div>
     </div>
     <div class="card">
       <h3>Por vendedor (top 25)</h3>
@@ -771,7 +816,7 @@ function render(){
       <div class="tbl-wrap">
         <table>
           <thead><tr>
-            <th>Vendedor</th><th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Altas ant.</th><th>Δ</th>
+            <th>Vendedor</th><th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Ant. mismo día</th><th>Δ</th><th>Δ %</th>
           </tr></thead>
           <tbody>${vendRows}</tbody>
         </table>
