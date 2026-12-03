@@ -761,21 +761,66 @@ function render(){
     </tr>`
   }).join('') || '<tr><td colspan="8">Sin datos de vendedores. Corré calcular_informe_kpis.py actualizado.</td></tr>'
   const sucRows = altasSuc.map(r=>{
-    const c=Number(r.cuentas||0), u=Number(r.con_uso||0), dlt=Number(r.delta_cuentas||0)
+    const c=Number(r.cuentas||0), u=Number(r.con_uso||0), ant=Number(r.cuentas_ant||0), dlt=Number(r.delta_cuentas||0)
     const pu = r.pct_uso!=null ? Number(r.pct_uso) : (c?100*u/c:0)
+    const dltPct = r.delta_pct_cuentas!=null ? Number(r.delta_pct_cuentas) : (ant?100*dlt/ant:0)
     const dltCls = dlt>0?'ok':(dlt<0?'ko':'')
     return `<tr>
       <td>${r.sucursal||'—'}</td>
       <td>${fm(c)}</td>
       <td>${fm(u)}</td>
       <td>${pu.toFixed(1).replace('.',',')} %</td>
-      <td>${fm(Number(r.cuentas_ant||0))}</td>
+      <td>${fm(ant)}</td>
       <td class="${dltCls}">${dlt>0?'+':''}${fm(dlt)}</td>
+      <td class="${dltCls}">${dltPct>0?'+':''}${dltPct.toFixed(1).replace('.',',')} %</td>
     </tr>`
-  }).join('') || '<tr><td colspan="6">Sin datos de sucursal.</td></tr>'
+  }).join('') || '<tr><td colspan="7">Sin datos de sucursal.</td></tr>'
   const conclHtml = conclAltas.length
     ? `<ul class="concl-list">${conclAltas.map(x=>`<li>${x}</li>`).join('')}</ul>`
     : `<p class="note">Sin conclusiones aún. Actualizá el script de KPIs y volvé a correr.</p>`
+
+  // Ordenamiento interactivo para todas las tablas de la solapa Altas.
+  const panelAltas = document.getElementById('panel-altas')
+  panelAltas.querySelectorAll('table').forEach((table, tableIndex)=>{
+    table.querySelectorAll('thead th').forEach((th,colIndex)=>{
+      th.style.cursor='pointer'
+      th.title='Tocá para ordenar esta columna'
+      th.dataset.sortColumn=String(colIndex)
+      th.dataset.sortDirection='desc'
+      th.style.userSelect='none'
+      th.innerHTML=th.innerHTML+' <span class="altas-sort-arrow" style="opacity:.35;font-size:10px">↕</span>'
+    })
+    table.querySelector('thead')?.addEventListener('click',ev=>{
+      const th=ev.target.closest('th[data-sort-column]')
+      if(!th) return
+      const col=Number(th.dataset.sortColumn)
+      const dir=th.dataset.sortDirection==='desc'?'asc':'desc'
+      table.querySelectorAll('thead th').forEach(h=>{
+        h.dataset.sortDirection='desc'
+        const arrow=h.querySelector('.altas-sort-arrow')
+        if(arrow){arrow.textContent='↕';arrow.style.opacity='.35'}
+      })
+      th.dataset.sortDirection=dir
+      const arrow=th.querySelector('.altas-sort-arrow')
+      if(arrow){arrow.textContent=dir==='desc'?'▼':'▲';arrow.style.opacity='1'}
+      const tbody=table.querySelector('tbody')
+      if(!tbody) return
+      const rows=[...tbody.querySelectorAll('tr')].filter(row=>row.children.length>col)
+      rows.sort((a,b)=>{
+        const parse=el=>{
+          const raw=(el.children[col]?.innerText||'').trim().replace(/\s/g,'').replace(/\./g,'').replace(',','.')
+          const match=raw.match(/[+-]?[0-9]*\.?[0-9]+/)
+          return match?Number(match[0]):NaN
+        }
+        const av=parse(a),bv=parse(b)
+        if(Number.isFinite(av)&&Number.isFinite(bv)) return dir==='desc'?bv-av:av-bv
+        const at=(a.children[col]?.innerText||'').trim().toLocaleLowerCase('es')
+        const bt=(b.children[col]?.innerText||'').trim().toLocaleLowerCase('es')
+        return dir==='desc'?bt.localeCompare(at,'es'):at.localeCompare(bt,'es')
+      })
+      rows.forEach(row=>tbody.appendChild(row))
+    })
+  })
 
   const evolucion = P.altas_evolucion || []
   const paletaPeriodos = ['#b8b8ae','#92928b','#696960','#e0c900','#a89400','#222222','#E30613']
@@ -828,7 +873,7 @@ function render(){
       <div class="tbl-wrap">
         <table>
           <thead><tr>
-            <th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Altas ant.</th><th>Δ</th>
+            <th>Sucursal</th><th>Altas</th><th>Con uso</th><th>% uso</th><th>Altas ant.</th><th>Δ</th><th>Δ %</th>
           </tr></thead>
           <tbody>${sucRows}</tbody>
         </table>
