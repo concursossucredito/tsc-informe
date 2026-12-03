@@ -744,7 +744,7 @@ function render(){
     <div class="card">
       <h3 style="margin-top:0">Top 10 · Rubros favoritos de PI</h3>
       <p class="note">Tocá un rubro para ver qué comercios aparecen asociados. Los porcentajes se calculan sobre las cuentas con rubro favorito informado, igual que en Power BI.</p>
-      <table><thead><tr><th>Rubro favorito · tocar para filtrar</th><th>Cuentas</th><th>% del total PI</th></tr></thead>
+      <table><thead><tr><th>Rubro favorito · tocar para filtrar</th><th>Cuentas</th><th>% de rubros con favorito informado</th></tr></thead>
         <tbody>${piRubros.length ? piRubros.map((r,i)=>`<tr class="pi-rubro-row" data-pi-rubro="${encodeURIComponent(String(r.rubro||''))}" tabindex="0" role="button" aria-label="Ver comercios de ${escPI(r.rubro)}"><td><strong>${i+1}.</strong> <span class="pi-rubro-link">${escPI(r.rubro||'Sin dato')}</span></td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,piTotalRubros)}</td></tr>`).join('') : '<tr><td colspan="3">Sin datos para este período.</td></tr>'}</tbody>
       </table>
     </div>
