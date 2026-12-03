@@ -750,6 +750,11 @@ function render(){
 
   const hist = P.altas_hist || []
   const altasCmp = P.altas_cmp || {}
+  const interanual = P.altas_interanual || {}
+  const iaC = Number(interanual.cuentas||0), iaU = Number(interanual.con_uso||0)
+  const iaPct = iaC ? 100*iaU/iaC : 0
+  const iaDelta = actC - iaC
+  const iaDeltaPct = iaC ? 100*iaDelta/iaC : (actC ? 100 : 0)
   const altasVend = P.altas_vendedores || []
   const altasSuc = P.altas_sucursales || []
   const conclAltas = P.conclusiones_altas || []
@@ -828,6 +833,16 @@ function render(){
       <div class="tile"><small>Mismo día ciclo ant. ${pvAnt}</small><b>${fm(antC)}</b><em>${pctAnt.toFixed(1).replace('.',',')} % uso · no es el mes cerrado</em></div>
       <div class="tile ${deltaC>=0?'ok':'ko'}"><small>Δ volumen</small><b>${deltaC>0?'+':''}${fm(deltaC)} <span style="font-size:.75em">(${deltaPctVol>0?'+':''}${String(deltaPctVol).replace('.',',')}%)</span></b><em>vs mismo día del ciclo pasado</em></div>
       <div class="tile ${deltaPct>=0?'ok':'ko'}"><small>Δ % uso</small><b>${deltaPct>0?'+':''}${String(deltaPct).replace('.',',')} pp</b><em>misma altura de ciclo</em></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Comparación interanual · misma altura del ciclo</h3>
+      <p class="note">Compara las altas acumuladas del ciclo actual con las del mismo ciclo del año anterior, hasta el mismo día (21→20). No compara contra un período cerrado.</p>
+      <div class="g4">
+        <div class="tile"><small>Altas a hoy ${d.periodoventa||""}</small><b>${fm(actC)}</b><em>${fm(actU)} con uso · ${pctAct.toFixed(1).replace(".",",")} %</em></div>
+        <div class="tile"><small>Mismo corte · ${interanual.periodo||"año anterior"}</small><b>${fm(iaC)}</b><em>${fm(iaU)} con uso · ${iaPct.toFixed(1).replace(".",",")} %</em></div>
+        <div class="tile ${iaDelta>=0?"ok":"ko"}"><small>Variación de altas</small><b>${iaDelta>0?"+":""}${fm(iaDelta)}</b><em>${iaDeltaPct>0?"+":""}${iaDeltaPct.toFixed(1).replace(".",",")} % vs año anterior</em></div>
+        <div class="tile ${pctAct-iaPct>=0?"ok":"ko"}"><small>Diferencia en % de uso</small><b>${(pctAct-iaPct)>0?"+":""}${(pctAct-iaPct).toFixed(1).replace(".",",")} pp</b><em>Actual vs mismo corte del año pasado</em></div>
+      </div>
     </div>
     <div class="card">
       <h3 style="margin-top:0">Lectura rápida</h3>
