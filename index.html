@@ -420,6 +420,7 @@ td.ko{color:#c0392b;font-weight:600}
     <button type="button" data-p="suman">Suman</button>
     <button type="button" data-p="restan">Restan</button>
     <button type="button" data-p="objetivo">PI · Rubros y comercios</button>
+    <button type="button" data-p="inactivos">Inactivos</button>
     <button type="button" data-p="altas">Altas</button>
     <button type="button" data-p="cobranza">Cobranza</button>
     <button type="button" data-p="campanas">Campañas</button>
@@ -432,6 +433,7 @@ td.ko{color:#c0392b;font-weight:600}
     <div id="panel-suman" class="panel"></div>
     <div id="panel-restan" class="panel"></div>
     <div id="panel-objetivo" class="panel"></div>
+    <div id="panel-inactivos" class="panel"></div>
     <div id="panel-altas" class="panel"></div>
     <div id="panel-cobranza" class="panel"></div>
     <div id="panel-campanas" class="panel"></div>
@@ -769,6 +771,77 @@ function render(){
     row.addEventListener('click',()=>elegirRubroPI(row.dataset.piRubro));
     row.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();elegirRubroPI(row.dataset.piRubro);}});
   });
+
+
+  // --- Nueva solapa INACTIVOS: cohorte fija del inicio del período ---
+  const inacResumen = P.inactivos_resumen || {};
+  const inacCampanas = P.inactivos_campanas || [];
+  const inacExpi = P.inactivos_expi_blandos || [];
+  const inacMora = P.inactivos_mora_inicio || [];
+  const inacRubros = P.inactivos_rubros || [];
+  const inacComercios = P.inactivos_comercios || [];
+  const escInac = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const inacTotal = Number(inacResumen.total || 0);
+  const inacTablaCampanas = inacCampanas.map(r => {
+    const c = Number(r.cuentas || 0);
+    return `<tr><td><strong>${escInac(r.campana)}</strong></td><td>${fm(c)}</td><td>${fm(r.activas)}</td><td>${fm(r.pasivas)}</td><td>${fm(r.bajas)}</td><td>${fm(r.consumieron)}</td><td>${pct(r.consumieron,c)}</td></tr>`;
+  }).join('') || '<tr><td colspan="7">Sin datos de campañas. Ejecutá el cálculo actualizado de KPIs.</td></tr>';
+  const inacCampTotal = inacCampanas.reduce((a,r) => {
+    ['cuentas','activas','pasivas','bajas','consumieron'].forEach(k => a[k] += Number(r[k] || 0));
+    return a;
+  },{cuentas:0,activas:0,pasivas:0,bajas:0,consumieron:0});
+  const inacTablaExpi = inacExpi.map(r => {
+    const c = Number(r.cuentas || 0);
+    return `<tr><td>${escInac(r.segmento)}</td><td>${fm(c)}</td><td>${fm(r.activas)}</td><td>${fm(r.pasivas)}</td><td>${fm(r.bajas)}</td><td>${fm(r.consumieron)}</td><td>${pct(r.consumieron,c)}</td></tr>`;
+  }).join('') || '<tr><td colspan="7">Sin desglose EXPI para Blandos.</td></tr>';
+  const inacTablaPreferencias = (rows, campo) => rows.length
+    ? rows.map((r,i) => `<tr><td><strong>${i+1}.</strong> ${escInac(r[campo] || 'Sin dato')}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,inacTotal)}</td></tr>`).join('')
+    : '<tr><td colspan="3">Sin datos para este período.</td></tr>';
+
+  document.getElementById('panel-inactivos').innerHTML = `
+    <div class="card">
+      <div class="section-intro">
+        <div><h3 style="margin:0;border:0;padding:0">Análisis de INACTIVOS</h3>
+          <p>Cuentas clasificadas como INACTIVO al inicio del período. La campaña se toma de CAMPAÑA INAC.</p></div>
+      </div>
+      <div class="g4 campaign-kpis">
+        <div class="tile"><small>Universo inicial</small><b>${fm(inacResumen.total)}</b><em>Cuentas INACTIVO al inicio</em></div>
+        <div class="tile good"><small>Activas hoy</small><b class="good">${fm(inacResumen.activas)}</b><em>${pct(inacResumen.activas,inacTotal)} del universo</em></div>
+        <div class="tile"><small>Consumieron en el período</small><b>${fm(inacResumen.consumieron)}</b><em>${pct(inacResumen.consumieron,inacTotal)} del universo</em></div>
+        <div class="tile activity"><small>Activas que consumieron</small><b class="activity">${fm(inacResumen.activas_consumieron)}</b><em>Activas actualmente con consumo</em></div>
+      </div>
+      <div class="g4">
+        <div class="tile"><small>Pasivas hoy</small><b>${fm(inacResumen.pasivas)}</b></div>
+        <div class="tile cost"><small>Bajas hoy</small><b class="cost">${fm(inacResumen.bajas)}</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Distribución por campaña</h3>
+      <p class="note">Blandos, Duros y Desertores son las tres campañas. EXPI se presenta solamente como un desglose interno de Blandos y no se suma como una cuarta campaña.</p>
+      <div class="tbl-wrap"><table><thead><tr><th>Campaña</th><th>Cuentas</th><th>Activas hoy</th><th>Pasivas</th><th>Bajas</th><th>Consumieron</th><th>% consumo</th></tr></thead>
+        <tbody>${inacTablaCampanas}
+          <tr class="tot"><td>Total de campañas</td><td>${fm(inacCampTotal.cuentas)}</td><td>${fm(inacCampTotal.activas)}</td><td>${fm(inacCampTotal.pasivas)}</td><td>${fm(inacCampTotal.bajas)}</td><td>${fm(inacCampTotal.consumieron)}</td><td>${pct(inacCampTotal.consumieron,inacCampTotal.cuentas)}</td></tr>
+        </tbody></table></div>
+      <h3>Detalle de EXPI dentro de Blandos</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Subgrupo</th><th>Cuentas</th><th>Activas hoy</th><th>Pasivas</th><th>Bajas</th><th>Consumieron</th><th>% consumo</th></tr></thead>
+        <tbody>${inacTablaExpi}</tbody></table></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Mora al inicio</h3>
+      <p class="note">Distribución de las cuentas que comenzaron el período en mora, según el grado informado en la foto inicial.</p>
+      <table><thead><tr><th>Grado de mora inicial</th><th>Cuentas</th><th>% sobre INACTIVOS</th></tr></thead>
+        <tbody>${inacMora.length ? inacMora.map(r=>`<tr><td>${escInac(r.grado_mora)}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,inacTotal)}</td></tr>`).join('') : '<tr><td colspan="3">Sin datos de mora inicial.</td></tr>'}</tbody></table>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Rubros favoritos de INACTIVOS</h3>
+      <p class="note">Cuentas por rubro favorito informado en la base de inicio.</p>
+      <table><thead><tr><th>Rubro</th><th>Cuentas</th><th>% sobre INACTIVOS</th></tr></thead>
+        <tbody>${inacTablaPreferencias(inacRubros,'rubro')}</tbody></table>
+      <h3>Comercios favoritos de INACTIVOS</h3>
+      <p class="note">Cuentas por comercio favorito informado en la base de inicio.</p>
+      <table><thead><tr><th>Comercio</th><th>Cuentas</th><th>% sobre INACTIVOS</th></tr></thead>
+        <tbody>${inacTablaPreferencias(inacComercios,'comercio')}</tbody></table>
+    </div>`;
 
   const hist = P.altas_hist || []
   const altasCmp = P.altas_cmp || {}
