@@ -2019,6 +2019,93 @@ function renderCampanas(){
       ]);
     });
 
+    // Hoja que replica la tabla visible: una fila TOTAL por campaña/canal y debajo sus segmentos.
+    // Respeta los filtros y el criterio de ordenamiento activos en pantalla.
+    const viewGroupsMap = new Map();
+    rows.forEach(r => {
+      const key = [r._fi, normEmailKey(r.campana), normEmailKey(r.canal)].join('||');
+      if (!viewGroupsMap.has(key)) viewGroupsMap.set(key, []);
+      viewGroupsMap.get(key).push(r);
+    });
+    const viewGroups = [...viewGroupsMap.values()].map(grupo => {
+      const primero = grupo[0];
+      const total = grupo.reduce((a,r) => {
+        a.contactados += Number(r.contactados)||0;
+        a.consumieron += Number(r.consumieron)||0;
+        a.facturacion += Number(r.facturacion)||0;
+        a.costo_envio += Number(r.costo_envio)||0;
+        return a;
+      }, {...primero, contactados:0, consumieron:0, facturacion:0, costo_envio:0});
+      return {grupo, total};
+    });
+    const viewMetric = t => {
+      const c=Number(t.contactados)||0, consumed=Number(t.consumieron)||0, f=Number(t.facturacion)||0, k=Number(t.costo_envio)||0;
+      if (CAMP_TABLE_SORT.key) {
+        switch(CAMP_TABLE_SORT.key) {
+          case 'fecha': return t._fi||'';
+          case 'campana': return String(t.campana||'').toLocaleLowerCase('es');
+          case 'segmento': return 'total';
+          case 'canal': return String(t.canal||'').toLocaleLowerCase('es');
+          case 'contactados': return c;
+          case 'consumieron': return consumed;
+          case 'costo': return k;
+          case 'facturacion': return f;
+          case 'costo_conv': return consumed ? k/consumed : null;
+          case 'conversion': return c ? consumed/c : null;
+          case 'roi': return k ? f/k : null;
+          default: return '';
+        }
+      }
+      switch(sortSelect.value) {
+        case 'facturacion': return f;
+        case 'consumieron': return consumed;
+        case 'conversion': return c ? consumed/c : null;
+        case 'costo_conv': return consumed ? k/consumed : null;
+        case 'contactados': return c;
+        case 'recent': return t._fi||'';
+        default: return k ? f/k : null;
+      }
+    };
+    viewGroups.sort((a,b) => {
+      const av=viewMetric(a.total), bv=viewMetric(b.total);
+      if (av==null && bv==null) return String(b.total._fi||'').localeCompare(String(a.total._fi||''));
+      if (av==null) return 1; if (bv==null) return -1;
+      if (typeof av==='string' || typeof bv==='string') {
+        const cmp=String(av).localeCompare(String(bv),'es',{numeric:true});
+        return CAMP_TABLE_SORT.key ? (CAMP_TABLE_SORT.dir==='asc'?cmp:-cmp) : (sortSelect.value==='recent'?-cmp:cmp);
+      }
+      const cmp=av-bv;
+      if (CAMP_TABLE_SORT.key) return CAMP_TABLE_SORT.dir==='asc'?cmp:-cmp;
+      return sortSelect.value==='costo_conv'?cmp:-cmp;
+    });
+    const vista = [[
+      'Fecha','Campaña','Seg.','Canal','Envíos','Consumieron','Costo','Facturación',
+      'Costo/conv','% conv','$/$ inv.','Aperturas','Aperturas únicas','% apertura',
+      'Clics','Clics únicos','% clics'
+    ]];
+    const addVistaRow = (r, esTotal) => {
+      const c=Number(r.contactados)||0, consumed=Number(r.consumieron)||0, cost=Number(r.costo_envio)||0, revenue=Number(r.facturacion)||0;
+      const em=esTotal ? (emailMap.get(normEmailKey(r.campana))||{}) : r;
+      vista.push([
+        dateValue(r._fi), r.campana||'', esTotal?'TOTAL':(r._seg||''), r.canal||'', c, consumed, cost, revenue,
+        esTotal ? (consumed ? cost/consumed : null) : n(r.costo_por_conv),
+        esTotal ? (c ? consumed/c : null) : (n(r.pct_conversion)==null?null:n(r.pct_conversion)/100),
+        cost ? revenue/cost : null, n(em.aperturas_totales), n(em.aperturas_unicas), pct(em.pct_apertura),
+        n(em.clics_totales), n(em.clics_unicos), pct(em.pct_clics)
+      ]);
+    };
+    viewGroups.forEach(({grupo,total}) => {
+      addVistaRow(total,true);
+      grupo.forEach(r => addVistaRow(r,false));
+    });
+    const wsVista = XLSX.utils.aoa_to_sheet(vista, {cellDates:true});
+    wsVista['!cols'] = [{wch:13},{wch:48},{wch:14},{wch:14},{wch:13},{wch:14},{wch:17},{wch:19},{wch:17},{wch:12},{wch:13},{wch:16},{wch:18},{wch:14},{wch:14},{wch:15},{wch:12}];
+    wsVista['!autofilter'] = {ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,vista.length-1),c:16}})};
+    wsVista['!freeze'] = {xSplit:0,ySplit:1,topLeftCell:'A2',activePane:'bottomLeft',state:'frozen'};
+    setFormat(wsVista,0,'dd/mm/yyyy');
+    [6,7,8].forEach(c=>setFormat(wsVista,c,'$ #,##0.00;[Red]-$ #,##0.00'));
+    [9,13,16].forEach(c=>setFormat(wsVista,c,'0.00%'));
+    [4,5,11,12,14,15].forEach(c=>setFormat(wsVista,c,'#,##0'));
     const wsDetail = XLSX.utils.aoa_to_sheet(detail, {cellDates:true});
     wsDetail['!cols'] = [
       {wch:13},{wch:48},{wch:18},{wch:14},{wch:13},{wch:14},
@@ -2122,6 +2209,7 @@ function renderCampanas(){
     [3,4,6,7].forEach(c=>setFormat(wsEmail,c,'#,##0'));
 
     const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, wsVista, 'Vista de pantalla');
     XLSX.utils.book_append_sheet(wb, wsDetail, 'Detalle campañas');
     XLSX.utils.book_append_sheet(wb, wsEmail, 'Aperturas y clics email');
     XLSX.utils.book_append_sheet(wb, wsCanal, 'Resumen por canal');
