@@ -2224,10 +2224,10 @@ function renderCampanas(){
       ['Retorno por peso invertido',expTotK?expTotF/expTotK:null]
     ]);
     wsKpis['!cols']=[{wch:30},{wch:24}];
-    setFormat(wsKpis,1,'#,##0');
-    [3].forEach(c=>setFormat(wsKpis,c,'0.00%'));
-    [4,5,6].forEach(c=>setFormat(wsKpis,c,'$ #,##0.00;[Red]-$ #,##0.00'));
-    setFormat(wsKpis,1,'0.00',8);
+    ['B2','B3'].forEach(a=>{if(wsKpis[a]) wsKpis[a].z='#,##0';});
+    if(wsKpis.B4) wsKpis.B4.z='0.00%';
+    ['B5','B6','B7'].forEach(a=>{if(wsKpis[a]) wsKpis[a].z='$ #,##0.00;[Red]-$ #,##0.00';});
+    if(wsKpis.B8) wsKpis.B8.z='0.00';
     const expBySeg = agg(rows,r=>r._seg||'—');
     const segData = [['Segmento','Envíos','Consumieron','Facturación','% conversión']];
     Object.keys(expBySeg).sort().forEach(k=>{
