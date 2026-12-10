@@ -1382,26 +1382,39 @@ function renderCampanas(){
   const segRows = (CAMP_SEG||[])
   const baseRows = segRows.length ? segRows : (CAMP||[])
 
-  // Totales generales: una sola fuente por campaña.
-  const emailMap = new Map(
-    (CAMP_EMAIL||[]).map(e => [
-      (e.campana||'').trim().toUpperCase(), e
-    ])
-  )
-
-  // Métricas segmentadas: cruce por campaña + segmento.
+  // Cruce de aperturas por fecha + campaña (+ canal), no solamente por nombre.
   const normEmailKey = v => String(v||'').trim().toUpperCase()
-  const emailSegMap = new Map(
-    (CAMP_EMAIL_SEG||[]).map(e => [
-      normEmailKey(e.campana) + '||' + normEmailKey(e.segmento), e
-    ])
-  )
+  const emailDateKey = e => String(e.fecha_inicio || e.fecha || e.fecha_envio || '').slice(0,10)
+  const emailGroupKey = (fecha, campana, canal='') =>
+    [String(fecha||'').slice(0,10), normEmailKey(campana), normEmailKey(canal)].join('||')
+  const emailMap = new Map()
+  const emailMapLegacy = new Map()
+  ;(CAMP_EMAIL||[]).forEach(e => {
+    emailMap.set(emailGroupKey(emailDateKey(e),e.campana,e.canal),e)
+    emailMapLegacy.set(normEmailKey(e.campana),e)
+  })
+
+  // Métricas segmentadas: cruce por fecha + campaña + canal + segmento.
+  const emailSegMap = new Map()
+  const emailSegMapLegacy = new Map()
+  ;(CAMP_EMAIL_SEG||[]).forEach(e => {
+    emailSegMap.set(emailGroupKey(emailDateKey(e),e.campana,e.canal)+'||'+normEmailKey(e.segmento),e)
+    emailSegMapLegacy.set(normEmailKey(e.campana)+'||'+normEmailKey(e.segmento),e)
+  })
+  const getEmail = (fecha,campana,canal='') =>
+    emailMap.get(emailGroupKey(fecha,campana,canal)) ||
+    emailMap.get(emailGroupKey(fecha,campana,'')) ||
+    emailMapLegacy.get(normEmailKey(campana)) || {}
+  const getEmailSegment = (fecha,campana,canal,segmento) =>
+    emailSegMap.get(emailGroupKey(fecha,campana,canal)+'||'+normEmailKey(segmento)) ||
+    emailSegMap.get(emailGroupKey(fecha,campana,'')+'||'+normEmailKey(segmento)) ||
+    emailSegMapLegacy.get(normEmailKey(campana)+'||'+normEmailKey(segmento)) || {}
 
   const all = baseRows.map(r => {
     const fi = r.fecha_inicio ? String(r.fecha_inicio).slice(0,10) : ''
     const campKey = normEmailKey(r.campana)
     const segment = (r.segmento || segmentoCamp(r.campana) || 'SIN_DATO').toString().trim().toUpperCase()
-    const emailSeg = emailSegMap.get(campKey + '||' + normEmailKey(segment)) || {}
+    const emailSeg = getEmailSegment(fi,r.campana,r.canal,segment)
 
     return {
       ...r,
@@ -1704,7 +1717,7 @@ function renderCampanas(){
       const inv = k ? f/k : null
       const esTotal = tipo === 'total'
       const email = esTotal
-        ? (emailMap.get(normEmailKey(r.campana)) || {})
+        ? getEmail(r._fi,r.campana,r.canal)
         : r
       const costoConv = esTotal ? (s ? k/s : null) : r.costo_por_conv
       const pctConv = esTotal ? (c ? 100*s/c : null) : r.pct_conversion
@@ -1767,7 +1780,7 @@ function renderCampanas(){
     }).sort((a,b) => {
       if (CAMP_TABLE_SORT.key) {
         const emailValue = (total, field) => {
-          const em = emailMap.get(normEmailKey(total.campana)) || {}
+          const em = getEmail(total._fi,total.campana,total.canal)
           return Number(em[field]) || 0
         }
         const valueFor = (entry, key) => {
@@ -2085,7 +2098,7 @@ function renderCampanas(){
     ]];
     const addVistaRow = (r, esTotal) => {
       const c=Number(r.contactados)||0, consumed=Number(r.consumieron)||0, cost=Number(r.costo_envio)||0, revenue=Number(r.facturacion)||0;
-      const em=esTotal ? (emailMap.get(normEmailKey(r.campana))||{}) : r;
+      const em=esTotal ? getEmail(r._fi,r.campana,r.canal) : r;
       vista.push([
         dateValue(r._fi), r.campana||'', esTotal?'TOTAL':(r._seg||''), r.canal||'', c, consumed, cost, revenue,
         esTotal ? (consumed ? cost/consumed : null) : n(r.costo_por_conv),
@@ -2172,8 +2185,8 @@ function renderCampanas(){
     // igual que las que se muestran en la fila TOTAL de la tabla del dashboard.
     const emailCampaigns = new Map();
     rows.forEach(r => {
-      const key = normEmailKey(r.campana);
-      if (!key || emailCampaigns.has(key)) return;
+      const key = emailGroupKey(r._fi,r.campana,r.canal);
+      if (!normEmailKey(r.campana) || emailCampaigns.has(key)) return;
       emailCampaigns.set(key, r);
     });
 
@@ -2187,7 +2200,7 @@ function renderCampanas(){
       .sort((a,b) => String(a[1]._fi||'').localeCompare(String(b[1]._fi||'')) ||
         String(a[1].campana||'').localeCompare(String(b[1].campana||''),'es'))
       .forEach(([key, r]) => {
-        const em = emailMap.get(key) || {};
+        const em = getEmail(r._fi,r.campana,r.canal);
         emailData.push([
           dateValue(r._fi), r.campana || '', r.canal || '',
           n(em.aperturas_totales), n(em.aperturas_unicas), pct(em.pct_apertura),
