@@ -2102,10 +2102,6 @@ function renderCampanas(){
     wsVista['!cols'] = [{wch:13},{wch:48},{wch:14},{wch:14},{wch:13},{wch:14},{wch:17},{wch:19},{wch:17},{wch:12},{wch:13},{wch:16},{wch:18},{wch:14},{wch:14},{wch:15},{wch:12}];
     wsVista['!autofilter'] = {ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,vista.length-1),c:16}})};
     wsVista['!freeze'] = {xSplit:0,ySplit:1,topLeftCell:'A2',activePane:'bottomLeft',state:'frozen'};
-    setFormat(wsVista,0,'dd/mm/yyyy');
-    [6,7,8].forEach(c=>setFormat(wsVista,c,'$ #,##0.00;[Red]-$ #,##0.00'));
-    [9,13,16].forEach(c=>setFormat(wsVista,c,'0.00%'));
-    [4,5,11,12,14,15].forEach(c=>setFormat(wsVista,c,'#,##0'));
     const wsDetail = XLSX.utils.aoa_to_sheet(detail, {cellDates:true});
     wsDetail['!cols'] = [
       {wch:13},{wch:48},{wch:18},{wch:14},{wch:13},{wch:14},
@@ -2122,6 +2118,10 @@ function renderCampanas(){
         if (cell && cell.v != null) cell.z = fmt;
       }
     };
+    setFormat(wsVista,0,'dd/mm/yyyy');
+    [6,7,8].forEach(c=>setFormat(wsVista,c,'$ #,##0.00;[Red]-$ #,##0.00'));
+    [9,13,16].forEach(c=>setFormat(wsVista,c,'0.00%'));
+    [4,5,11,12,14,15].forEach(c=>setFormat(wsVista,c,'#,##0'));
     setFormat(wsDetail,0,'dd/mm/yyyy');
     [6,7,8].forEach(c=>setFormat(wsDetail,c,'$ #,##0.00;[Red]-$ #,##0.00'));
     [9,15,18].forEach(c=>setFormat(wsDetail,c,'0.00%'));
