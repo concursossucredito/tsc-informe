@@ -2208,8 +2208,42 @@ function renderCampanas(){
     [5,8].forEach(c=>setFormat(wsEmail,c,'0.00%'));
     [3,4,6,7].forEach(c=>setFormat(wsEmail,c,'#,##0'));
 
+    // Indicadores y resumen por segmento: replican las tarjetas y la tabla de la pantalla.
+    const expTotC = rows.reduce((a,r)=>a+(Number(r.contactados)||0),0);
+    const expTotS = rows.reduce((a,r)=>a+(Number(r.consumieron)||0),0);
+    const expTotF = rows.reduce((a,r)=>a+(Number(r.facturacion)||0),0);
+    const expTotK = rows.reduce((a,r)=>a+(Number(r.costo_envio)||0),0);
+    const wsKpis = XLSX.utils.aoa_to_sheet([
+      ['Indicador','Valor'],
+      ['Envíos',expTotC],
+      ['Consumieron',expTotS],
+      ['% conversión',expTotC?expTotS/expTotC:null],
+      ['Costo de envío',expTotK],
+      ['Costo por conversión',expTotS?expTotK/expTotS:null],
+      ['Facturación',expTotF],
+      ['Retorno por peso invertido',expTotK?expTotF/expTotK:null]
+    ]);
+    wsKpis['!cols']=[{wch:30},{wch:24}];
+    setFormat(wsKpis,1,'#,##0');
+    [3].forEach(c=>setFormat(wsKpis,c,'0.00%'));
+    [4,5,6].forEach(c=>setFormat(wsKpis,c,'$ #,##0.00;[Red]-$ #,##0.00'));
+    setFormat(wsKpis,1,'0.00',8);
+    const expBySeg = agg(rows,r=>r._seg||'—');
+    const segData = [['Segmento','Envíos','Consumieron','Facturación','% conversión']];
+    Object.keys(expBySeg).sort().forEach(k=>{
+      const x=expBySeg[k];
+      segData.push([k,x.c,x.s,x.f,x.c?x.s/x.c:null]);
+    });
+    const wsSeg = XLSX.utils.aoa_to_sheet(segData);
+    wsSeg['!cols']=[{wch:18},{wch:16},{wch:16},{wch:22},{wch:18}];
+    wsSeg['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,segData.length-1),c:4}})};
+    [1,2].forEach(c=>setFormat(wsSeg,c,'#,##0'));
+    setFormat(wsSeg,3,'$ #,##0.00;[Red]-$ #,##0.00');
+    setFormat(wsSeg,4,'0.00%');
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, wsVista, 'Vista de pantalla');
+    XLSX.utils.book_append_sheet(wb, wsKpis, 'Indicadores');
+    XLSX.utils.book_append_sheet(wb, wsSeg, 'Resumen por segmento');
     XLSX.utils.book_append_sheet(wb, wsDetail, 'Detalle campañas');
     XLSX.utils.book_append_sheet(wb, wsEmail, 'Aperturas y clics email');
     XLSX.utils.book_append_sheet(wb, wsCanal, 'Resumen por canal');
