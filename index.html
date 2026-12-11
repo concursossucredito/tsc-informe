@@ -703,6 +703,29 @@ function render(){
       </tbody></table></div>`
 
   const piEstado = P.pi_estado_resumen || [];
+  const piMora1Hoy = P.pi_mora1_hoy || [];
+  const corteBasePI = String(P.corte_base || '').slice(0,10);
+  const diaCortePI = Number(corteBasePI.slice(8,10));
+  const mostrarPiMora1 = [11,16].includes(diaCortePI);
+  const piMora1Orden = ['Inicio ACTIVA','Inicio MORA 2','Inicio MORA 3','Inicio MORA 4','Inicio MORA 5'];
+  const piMora1Map = new Map(piMora1Hoy.map(r => [String(r.situacion_inicio || ''), r]));
+  const piMora1Filas = piMora1Orden.map(label => {
+    const r = piMora1Map.get(label) || {};
+    return {situacion_inicio:label, cuentas:Number(r.cuentas||0), consumieron:Number(r.consumieron||0), sin_consumo:Number(r.sin_consumo||0)};
+  });
+  const piMora1Total = piMora1Filas.reduce((a,r)=>({
+    cuentas:a.cuentas+r.cuentas, consumieron:a.consumieron+r.consumieron, sin_consumo:a.sin_consumo+r.sin_consumo
+  }),{cuentas:0,consumieron:0,sin_consumo:0});
+  const bloquePiMora1 = mostrarPiMora1 ? `
+    <div class="card">
+      <h3 style="margin-top:0">PI que hoy están en MORA 1</h3>
+      <p class="note">De los PI identificados al inicio del período, muestra cómo estaban entonces las cuentas que hoy figuran en MORA 1 y si consumieron durante el período.</p>
+      <table><thead><tr><th>Situación al inicio</th><th>Cuentas</th><th>Consumieron</th><th>Sin consumo</th></tr></thead>
+        <tbody>${piMora1Filas.map(r=>`<tr><td>${escPI(r.situacion_inicio)}</td><td>${fm(r.cuentas)}</td><td>${fm(r.consumieron)}</td><td>${fm(r.sin_consumo)}</td></tr>`).join('')}
+          <tr class="tot"><td>Total MORA 1 hoy</td><td>${fm(piMora1Total.cuentas)}</td><td>${fm(piMora1Total.consumieron)}</td><td>${fm(piMora1Total.sin_consumo)}</td></tr>
+        </tbody>
+      </table>
+    </div>` : '';
   const piRubros = P.pi_rubros || [];
   const piComercios = P.pi_comercios || [];
   const piComerciosPorRubro = P.pi_comercios_por_rubro || [];
@@ -744,6 +767,7 @@ function render(){
         </tbody>
       </table>
     </div>
+    ${bloquePiMora1}
     <div class="card">
       <h3 style="margin-top:0">Top 10 · Rubros favoritos de PI</h3>
       <p class="note">Tocá un rubro para ver qué comercios aparecen asociados. Los porcentajes se calculan sobre las cuentas con rubro favorito informado, igual que en Power BI.</p>
