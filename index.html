@@ -1446,6 +1446,7 @@ function renderCampanas(){
       _seg: segment,
       _fi: fi,
       _fiDate: fi ? new Date(fi + 'T12:00:00') : null,
+      destinatarios_email: emailSeg.destinatarios,
       aperturas_totales: emailSeg.aperturas_totales,
       aperturas_unicas: emailSeg.aperturas_unicas,
       pct_apertura: emailSeg.pct_apertura,
@@ -1550,7 +1551,7 @@ function renderCampanas(){
       <div class="tbl-wrap"><table class="campaign-table">
         <thead><tr>
           <th data-sort="fecha" title="Ordenar por fecha">Fecha</th><th data-sort="campana">Campaña</th><th data-sort="segmento">Seg.</th><th data-sort="canal">Canal</th>
-          <th data-sort="contactados">Envíos</th><th data-sort="consumieron">Consumieron</th><th data-sort="costo">Costo</th>
+          <th data-sort="contactados">Contactados</th><th data-sort="destinatarios_email">Enviados email</th><th data-sort="consumieron">Consumieron</th><th data-sort="costo">Costo</th>
           <th data-sort="facturacion">Facturación</th><th data-sort="costo_conv">Costo/conv</th><th data-sort="conversion">% conv</th><th data-sort="roi">$/$ inv.</th>
           <th data-sort="aperturas">Aperturas</th><th data-sort="aperturas_unicas">Aperturas únicas</th><th data-sort="pct_apertura">% apertura</th>
           <th data-sort="clics">Clics</th><th data-sort="clics_unicos">Clics únicos</th><th data-sort="pct_clics">% clics</th>
@@ -1744,6 +1745,7 @@ function renderCampanas(){
       const email = esTotal
         ? getEmail(r._fi,r.campana,r.canal)
         : r
+      const enviadosEmail = Number(esTotal ? email.destinatarios : r.destinatarios_email) || 0
       const costoConv = esTotal ? (s ? k/s : null) : r.costo_por_conv
       const pctConv = esTotal ? (c ? 100*s/c : null) : r.pct_conversion
 
@@ -1755,7 +1757,7 @@ function renderCampanas(){
         <td>${fd(r.fecha_inicio)}</td>
         <td class="campaign-name">${rank && sortSelect.value !== 'recent' ? `<span class="campaign-rank rank-${rank}" title="Puesto ${rank} según el criterio seleccionado">${rank <= 3 ? ['🥇','🥈','🥉'][rank-1] : '#'+rank}</span>` : ''}${toggle}${r.campana||''}</td>
         <td>${esTotal?'<span class="segment-tag">TOTAL</span>':`<span class="segment-tag">${r._seg}</span>`}</td><td>${r.canal||'—'}</td>
-        <td class="metric-activity">${fm(c)}</td><td class="metric-good">${fm(s)}</td><td class="metric-cost">${money(k)}</td>
+        <td class="metric-activity">${fm(c)}</td><td class="metric-activity">${fm(enviadosEmail)}</td><td class="metric-good">${fm(s)}</td><td class="metric-cost">${money(k)}</td>
         <td class="metric-good">${fmM(f)}</td>
         <td>${costoConv!=null?money(costoConv):'—'}</td>
         <td class="metric-good">${pctConv!=null?String(Number(pctConv).toFixed(1)).replace('.',',')+' %':'—'}</td>
@@ -1818,6 +1820,7 @@ function renderCampanas(){
             case 'segmento': return String(t._seg||'TOTAL').toLocaleLowerCase('es')
             case 'canal': return String(t.canal||'').toLocaleLowerCase('es')
             case 'contactados': return c
+            case 'destinatarios_email': return emailValue(t,'destinatarios')
             case 'consumieron': return consumed
             case 'costo': return k
             case 'facturacion': return f
@@ -1855,7 +1858,7 @@ function renderCampanas(){
       return filaDetalle(total,'total',groupId,rank) + (segRows.length ? grupo.map(r => filaDetalle(r,'segmento',groupId)).join('') : '')
     }).join('')
 
-    document.getElementById('cf-tbody').innerHTML = detalleHtml || '<tr><td colspan="17">Sin resultados con esos filtros</td></tr>'
+    document.getElementById('cf-tbody').innerHTML = detalleHtml || '<tr><td colspan="18">Sin resultados con esos filtros</td></tr>'
     document.querySelectorAll('.campaign-table thead th[data-sort]').forEach(th => {
       const key = th.dataset.sort
       const baseLabel = th.dataset.baseLabel || th.textContent.replace(/[▲▼↕]/g,'').trim()
@@ -1877,8 +1880,8 @@ function renderCampanas(){
     const filterCount = [q.value,selCanal.value,selSeg.value,desde.value,hasta.value].filter(Boolean).length
     document.getElementById('cf-filter-summary').innerHTML = `<strong>${fm(rows.length)} filas</strong> visibles · ${filterCount ? filterCount+' filtros aplicados' : 'sin filtros aplicados'}`
 
-    const sortLabels = {roi:'Mayor ROI',facturacion:'Mayor facturación',consumieron:'Más consumos',conversion:'Mejor conversión',costo_conv:'Menor costo por conversión',contactados:'Mayor alcance',recent:'Más recientes'}
-    const headerLabels = {fecha:'Fecha',campana:'Campaña',segmento:'Segmento',canal:'Canal',contactados:'Envíos',consumieron:'Consumieron',costo:'Costo',facturacion:'Facturación',costo_conv:'Costo por conversión',conversion:'Conversión',roi:'ROI',aperturas:'Aperturas',aperturas_unicas:'Aperturas únicas',pct_apertura:'% apertura',clics:'Clics',clics_unicos:'Clics únicos',pct_clics:'% clics'}
+    const sortLabels = {roi:'Mayor ROI',facturacion:'Mayor facturación',consumieron:'Más consumos',conversion:'Mejor conversión',costo_conv:'Menor costo por conversión',contactados:'Mayor alcance',destinatarios_email:'Más enviados por email',recent:'Más recientes'}
+    const headerLabels = {fecha:'Fecha',campana:'Campaña',segmento:'Segmento',canal:'Canal',contactados:'Contactados',destinatarios_email:'Enviados email',consumieron:'Consumieron',costo:'Costo',facturacion:'Facturación',costo_conv:'Costo por conversión',conversion:'Conversión',roi:'ROI',aperturas:'Aperturas',aperturas_unicas:'Aperturas únicas',pct_apertura:'% apertura',clics:'Clics',clics_unicos:'Clics únicos',pct_clics:'% clics'}
     const ordenActual = CAMP_TABLE_SORT.key
       ? headerLabels[CAMP_TABLE_SORT.key] + (CAMP_TABLE_SORT.dir === 'asc' ? ' ↑' : ' ↓')
       : (sortLabels[sortSelect.value] || 'Mayor ROI')
