@@ -703,25 +703,24 @@ function render(){
       </tbody></table></div>`
 
   const mora1Inactivos = P.mora1_inactivos || {};
-  // Detalle exclusivo de cuentas PI que iniciaron en MORA 1 ACTIVO.
-  const mora1PI = (mora1Inactivos.por_origen || []).filter(r => r.origen === 'PI');
-  const mora1Esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  const mora1PorOrigen = mora1Inactivos.por_origen || [];
+  const escMora1 = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
   }[ch]));
-  const mora1TotalPI = mora1PI.reduce((a,r) => {
+  const mora1Rows = mora1PorOrigen.length
+    ? mora1PorOrigen.map(r => `<tr><td>${escMora1(r.origen)}</td><td>${fm(r.cuentas)}</td><td>${fm(r.activa)}</td><td>${fm(r.activo_financiacion)}</td><td>${fm(r.baja)}</td><td>${fm(r.pasivo)}</td></tr>`).join('')
+    : '<tr><td colspan="6">Sin datos para esta cohorte.</td></tr>';
+  const mora1Total = mora1PorOrigen.reduce((a,r) => {
     ['cuentas','activa','activo_financiacion','baja','pasivo'].forEach(k => a[k] += Number(r[k] || 0));
     return a;
   }, {cuentas:0,activa:0,activo_financiacion:0,baja:0,pasivo:0});
   const mora1EstadoTexto = mora1Inactivos.aplica
-    ? 'Desde el día 16, esta cohorte se clasifica como MORA 1 – INACTIVO.'
-    : 'Antes del día 16: se identifica la cohorte MORA 1 – ACTIVO que pasará a INACTIVO.';
-  const mora1DetallePI = `<details class="pi-mora1-detail">
-    <summary>Ver PI MORA 1 ACTIVO que pasa a INACTIVO · ${fm(mora1TotalPI.cuentas)} cuentas</summary>
-    <p class="note">${mora1EstadoTexto} Son exclusivamente PI que comenzaron en MORA 1 ACTIVO. No se suman a los indicadores de MORA 2, 3, 4 y 5.</p>
-    <div class="tbl-wrap"><table><thead><tr><th>Universo</th><th>Cuentas</th><th>ACTIVA</th><th>ACTIVO-FINANCIACION</th><th>BAJA</th><th>PASIVO</th></tr></thead>
-      <tbody>${mora1PI.length ? mora1PI.map(r => `<tr><td>PI</td><td>${fm(r.cuentas)}</td><td>${fm(r.activa)}</td><td>${fm(r.activo_financiacion)}</td><td>${fm(r.baja)}</td><td>${fm(r.pasivo)}</td></tr>`).join('') : '<tr><td colspan="6">Sin datos para esta cohorte.</td></tr>'}
-      <tr class="tot"><td>Total PI</td><td>${fm(mora1TotalPI.cuentas)}</td><td>${fm(mora1TotalPI.activa)}</td><td>${fm(mora1TotalPI.activo_financiacion)}</td><td>${fm(mora1TotalPI.baja)}</td><td>${fm(mora1TotalPI.pasivo)}</td></tr></tbody></table></div>
-  </details>`;
+    ? 'Corte aplicado: desde el día 16, se identifica como MORA 1 – INACTIVO.'
+    : 'Antes del día 16: se identifica la cohorte MORA 1 – ACTIVO que pasará a MORA 1 – INACTIVO.';
 
   const piEstado = P.pi_estado_resumen || [];
   const piRubros = P.pi_rubros || [];
@@ -737,8 +736,7 @@ function render(){
   const tablaEstado = piEstado.length ? piEstado.map(r => {
     const inicioMora = r.origen === 'Inicio MORA';
     const etiqueta = inicioMora ? `Inicio en mora · ${r.grado_mora || 'Sin dato'}` : 'Inicio activa';
-    const detalleMora1 = !inicioMora ? mora1DetallePI : '';
-    return `<tr><td>${escPI(etiqueta)}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}${detalleMora1}</td><td>${fm(r.cuentas_consumieron)}</td><td>${fm(r.cuentas_pendientes)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`;
+    return `<tr><td>${escPI(etiqueta)}</td><td>${fm(r.cuentas_inicio)}</td><td>${fm(r.cuentas_activas)}</td><td>${fm(r.cuentas_consumieron)}</td><td>${fm(r.cuentas_pendientes)}</td><td>${pct(r.cuentas_activas,r.cuentas_inicio)}</td></tr>`;
   }).join('') : '<tr><td colspan="6">Sin datos. Ejecutá la actualización de KPIs.</td></tr>';
   const tablaPreferencias = (rows, campo, total) => rows.length
     ? rows.map((r,i) => `<tr><td><strong>${i+1}.</strong> ${escPI(r[campo] || 'Sin dato')}</td><td>${fm(r.cuentas)}</td><td>${pct(r.cuentas,total)}</td></tr>`).join('')
@@ -757,6 +755,19 @@ function render(){
   };
 
   document.getElementById('panel-objetivo').innerHTML = `
+    <div class="card">
+      <h3 style="margin-top:0">MORA 1 · Transición a INACTIVO</h3>
+      <p class="note">${mora1EstadoTexto} La cohorte se toma de CARTERA y PI al inicio del período; no se agrega a Restan. Se muestra separada por origen y estado actual.</p>
+      <div class="g4 campaign-kpis">
+        <div class="tile"><small>CARTERA + PI</small><b>${fm(mora1Total.cuentas)}</b><em>Cuentas de la cohorte MORA 1</em></div>
+        <div class="tile"><small>CARTERA</small><b>${fm((mora1PorOrigen.find(r=>r.origen==='CARTERA')||{}).cuentas)}</b></div>
+        <div class="tile"><small>PI</small><b>${fm((mora1PorOrigen.find(r=>r.origen==='PI')||{}).cuentas)}</b></div>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Origen</th><th>Cuentas</th><th>ACTIVA</th><th>ACTIVO-FINANCIACION</th><th>BAJA</th><th>PASIVO</th></tr></thead>
+        <tbody>${mora1Rows}
+          <tr class="tot"><td>Total</td><td>${fm(mora1Total.cuentas)}</td><td>${fm(mora1Total.activa)}</td><td>${fm(mora1Total.activo_financiacion)}</td><td>${fm(mora1Total.baja)}</td><td>${fm(mora1Total.pasivo)}</td></tr>
+        </tbody></table></div>
+    </div>
     <div class="card">
       <h3 style="margin-top:0">Situación inicial de los PI</h3>
       <p class="note">Compara cómo comenzaron los PI con cuántos continúan activos hoy. En los que comenzaron en mora, se muestra cada grado por separado.</p>
