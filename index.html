@@ -703,8 +703,9 @@ function render(){
 
   const mora1Inactivos = P.mora1_inactivos || {};
   const mora1PorOrigen = mora1Inactivos.por_origen || [];
+  const escMora1 = value => String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch]));
   const mora1Rows = mora1PorOrigen.length
-    ? mora1PorOrigen.map(r => `<tr><td>${escPI(r.origen)}</td><td>${fm(r.cuentas)}</td><td>${fm(r.activa)}</td><td>${fm(r.activo_financiacion)}</td><td>${fm(r.baja)}</td><td>${fm(r.pasivo)}</td></tr>`).join('')
+    ? mora1PorOrigen.map(r => `<tr><td>${escMora1(r.origen)}</td><td>${fm(r.cuentas)}</td><td>${fm(r.activa)}</td><td>${fm(r.activo_financiacion)}</td><td>${fm(r.baja)}</td><td>${fm(r.pasivo)}</td></tr>`).join('')
     : '<tr><td colspan="6">Sin datos para esta cohorte.</td></tr>';
   const mora1Total = mora1PorOrigen.reduce((a,r) => {
     ['cuentas','activa','activo_financiacion','baja','pasivo'].forEach(k => a[k] += Number(r[k] || 0));
