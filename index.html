@@ -702,6 +702,7 @@ function render(){
         <tr class="res"><td>Total máximo</td><td>${fm(d.restan_max)}</td></tr>
       </tbody></table></div>`
 
+  const escPI = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const piEstado = P.pi_estado_resumen || [];
   const piMora1Hoy = P.pi_mora1_hoy || [];
   const corteBasePI = String(P.corte_base || '').slice(0,10);
@@ -735,7 +736,6 @@ function render(){
   const piActTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_activas||0),0);
   const piConsumieronTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_consumieron||0),0);
   const piPendientesTotal = piEstado.reduce((s,r)=>s+Number(r.cuentas_pendientes||0),0);
-  const escPI = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const tablaEstado = piEstado.length ? piEstado.map(r => {
     const inicioMora = r.origen === 'Inicio MORA';
     const etiqueta = inicioMora ? `Inicio en mora · ${r.grado_mora || 'Sin dato'}` : 'Inicio activa';
