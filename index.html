@@ -703,7 +703,8 @@ function render(){
       </tbody></table></div>`
 
   const mora1Inactivos = P.mora1_inactivos || {};
-  const mora1PorOrigen = mora1Inactivos.por_origen || [];
+  // Esta cohorte dentro de PI incluye exclusivamente cuentas cuyo origen al inicio era PI.
+  const mora1PorOrigen = (mora1Inactivos.por_origen || []).filter(r => r.origen === 'PI');
   const escMora1 = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&': '&amp;',
     '<': '&lt;',
@@ -756,16 +757,14 @@ function render(){
 
   document.getElementById('panel-objetivo').innerHTML = `
     <div class="card">
-      <h3 style="margin-top:0">MORA 1 · Transición a INACTIVO</h3>
-      <p class="note">${mora1EstadoTexto} La cohorte se toma de CARTERA y PI al inicio del período; no se agrega a Restan. Se muestra separada por origen y estado actual.</p>
+      <h3 style="margin-top:0">PI · MORA 1 ACTIVO que pasa a INACTIVO</h3>
+      <p class="note">${mora1EstadoTexto} Se consideran exclusivamente las cuentas del universo PI que estaban en MORA 1 ACTIVO al inicio del período. CARTERA queda excluida y este detalle no modifica los totales ni los indicadores de PI en MORA 2, 3, 4 y 5.</p>
       <div class="g4 campaign-kpis">
-        <div class="tile"><small>CARTERA + PI</small><b>${fm(mora1Total.cuentas)}</b><em>Cuentas de la cohorte MORA 1</em></div>
-        <div class="tile"><small>CARTERA</small><b>${fm((mora1PorOrigen.find(r=>r.origen==='CARTERA')||{}).cuentas)}</b></div>
-        <div class="tile"><small>PI</small><b>${fm((mora1PorOrigen.find(r=>r.origen==='PI')||{}).cuentas)}</b></div>
+        <div class="tile"><small>CUENTAS PI</small><b>${fm(mora1Total.cuentas)}</b><em>Cohorte MORA 1</em></div>
       </div>
-      <div class="tbl-wrap"><table><thead><tr><th>Origen</th><th>Cuentas</th><th>ACTIVA</th><th>ACTIVO-FINANCIACION</th><th>BAJA</th><th>PASIVO</th></tr></thead>
+      <div class="tbl-wrap"><table><thead><tr><th>Universo</th><th>Cuentas</th><th>ACTIVA</th><th>ACTIVO-FINANCIACION</th><th>BAJA</th><th>PASIVO</th></tr></thead>
         <tbody>${mora1Rows}
-          <tr class="tot"><td>Total</td><td>${fm(mora1Total.cuentas)}</td><td>${fm(mora1Total.activa)}</td><td>${fm(mora1Total.activo_financiacion)}</td><td>${fm(mora1Total.baja)}</td><td>${fm(mora1Total.pasivo)}</td></tr>
+          <tr class="tot"><td>Total PI</td><td>${fm(mora1Total.cuentas)}</td><td>${fm(mora1Total.activa)}</td><td>${fm(mora1Total.activo_financiacion)}</td><td>${fm(mora1Total.baja)}</td><td>${fm(mora1Total.pasivo)}</td></tr>
         </tbody></table></div>
     </div>
     <div class="card">
