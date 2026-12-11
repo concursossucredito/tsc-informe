@@ -2120,15 +2120,16 @@ function renderCampanas(){
       return sortSelect.value==='costo_conv'?cmp:-cmp;
     });
     const vista = [[
-      'Fecha','Campaña','Seg.','Canal','Envíos','Consumieron','Costo','Facturación',
+      'Fecha','Campaña','Seg.','Canal','Contactados','Enviados email','Consumieron','Costo','Facturación',
       'Costo/conv','% conv','$/$ inv.','Aperturas','Aperturas únicas','% apertura',
       'Clics','Clics únicos','% clics'
     ]];
     const addVistaRow = (r, esTotal) => {
       const c=Number(r.contactados)||0, consumed=Number(r.consumieron)||0, cost=Number(r.costo_envio)||0, revenue=Number(r.facturacion)||0;
       const em=esTotal ? getEmail(r._fi,r.campana,r.canal) : r;
+      const enviadosEmail = esTotal ? n(em.destinatarios) : n(r.destinatarios_email);
       vista.push([
-        dateValue(r._fi), r.campana||'', esTotal?'TOTAL':(r._seg||''), r.canal||'', c, consumed, cost, revenue,
+        dateValue(r._fi), r.campana||'', esTotal?'TOTAL':(r._seg||''), r.canal||'', c, enviadosEmail, consumed, cost, revenue,
         esTotal ? (consumed ? cost/consumed : null) : n(r.costo_por_conv),
         esTotal ? (c ? consumed/c : null) : (n(r.pct_conversion)==null?null:n(r.pct_conversion)/100),
         cost ? revenue/cost : null, n(em.aperturas_totales), n(em.aperturas_unicas), pct(em.pct_apertura),
@@ -2140,8 +2141,8 @@ function renderCampanas(){
       grupo.forEach(r => addVistaRow(r,false));
     });
     const wsVista = XLSX.utils.aoa_to_sheet(vista, {cellDates:true});
-    wsVista['!cols'] = [{wch:13},{wch:48},{wch:14},{wch:14},{wch:13},{wch:14},{wch:17},{wch:19},{wch:17},{wch:12},{wch:13},{wch:16},{wch:18},{wch:14},{wch:14},{wch:15},{wch:12}];
-    wsVista['!autofilter'] = {ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,vista.length-1),c:16}})};
+    wsVista['!cols'] = [{wch:13},{wch:48},{wch:14},{wch:14},{wch:13},{wch:17},{wch:14},{wch:17},{wch:19},{wch:17},{wch:12},{wch:13},{wch:16},{wch:18},{wch:14},{wch:14},{wch:15},{wch:12}];
+    wsVista['!autofilter'] = {ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,vista.length-1),c:17}})};
     wsVista['!freeze'] = {xSplit:0,ySplit:1,topLeftCell:'A2',activePane:'bottomLeft',state:'frozen'};
     const wsDetail = XLSX.utils.aoa_to_sheet(detail, {cellDates:true});
     wsDetail['!cols'] = [
@@ -2160,9 +2161,9 @@ function renderCampanas(){
       }
     };
     setFormat(wsVista,0,'dd/mm/yyyy');
-    [6,7,8].forEach(c=>setFormat(wsVista,c,'$ #,##0.00;[Red]-$ #,##0.00'));
-    [9,13,16].forEach(c=>setFormat(wsVista,c,'0.00%'));
-    [4,5,11,12,14,15].forEach(c=>setFormat(wsVista,c,'#,##0'));
+    [7,8,9].forEach(c=>setFormat(wsVista,c,'$ #,##0.00;[Red]-$ #,##0.00'));
+    [10,14,17].forEach(c=>setFormat(wsVista,c,'0.00%'));
+    [4,5,6,12,13,15,16].forEach(c=>setFormat(wsVista,c,'#,##0'));
     setFormat(wsDetail,0,'dd/mm/yyyy');
     [6,7,8].forEach(c=>setFormat(wsDetail,c,'$ #,##0.00;[Red]-$ #,##0.00'));
     [9,15,18].forEach(c=>setFormat(wsDetail,c,'0.00%'));
@@ -2219,7 +2220,7 @@ function renderCampanas(){
     });
 
     const emailData = [[
-      'Fecha','Campaña','Canal',
+      'Fecha','Campaña','Canal','Envíos físicos','Destinatarios email',
       'Aperturas totales','Aperturas únicas','% apertura',
       'Clics totales','Clics únicos','% clics'
     ]];
@@ -2231,6 +2232,7 @@ function renderCampanas(){
         const em = getEmail(r._fi,r.campana,r.canal);
         emailData.push([
           dateValue(r._fi), r.campana || '', r.canal || '',
+          n(em.envios_realizados), n(em.destinatarios),
           n(em.aperturas_totales), n(em.aperturas_unicas), pct(em.pct_apertura),
           n(em.clics_totales), n(em.clics_unicos), pct(em.pct_clics)
         ]);
@@ -2238,16 +2240,16 @@ function renderCampanas(){
 
     const wsEmail = XLSX.utils.aoa_to_sheet(emailData, {cellDates:true});
     wsEmail['!cols'] = [
-      {wch:13},{wch:48},{wch:16},{wch:19},{wch:18},
-      {wch:14},{wch:16},{wch:15},{wch:12}
+      {wch:13},{wch:48},{wch:16},{wch:14},{wch:19},
+      {wch:19},{wch:18},{wch:14},{wch:16},{wch:15},{wch:12}
     ];
     wsEmail['!autofilter'] = {ref:XLSX.utils.encode_range({
-      s:{r:0,c:0},e:{r:Math.max(0,emailData.length-1),c:8}
+      s:{r:0,c:0},e:{r:Math.max(0,emailData.length-1),c:10}
     })};
     wsEmail['!freeze'] = {xSplit:0,ySplit:1,topLeftCell:'A2',activePane:'bottomLeft',state:'frozen'};
     setFormat(wsEmail,0,'dd/mm/yyyy');
-    [5,8].forEach(c=>setFormat(wsEmail,c,'0.00%'));
-    [3,4,6,7].forEach(c=>setFormat(wsEmail,c,'#,##0'));
+    [7,10].forEach(c=>setFormat(wsEmail,c,'0.00%'));
+    [3,4,5,6,8,9].forEach(c=>setFormat(wsEmail,c,'#,##0'));
 
     // Indicadores y resumen por segmento: replican las tarjetas y la tabla de la pantalla.
     const expTotC = rows.reduce((a,r)=>a+(Number(r.contactados)||0),0);
