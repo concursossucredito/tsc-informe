@@ -707,7 +707,16 @@ function render(){
   const piMora1Hoy = P.pi_mora1_hoy || [];
   const corteBasePI = String(P.corte_base || '').slice(0,10);
   const diaCortePI = Number(corteBasePI.slice(8,10));
-  const mostrarPiMora1 = [11,16].includes(diaCortePI);
+  // Seguimiento de la transición MORA 1 dentro del período (corte del 11 al 20).
+  // Del 11 al 15: MORA 1 ACTIVO. Desde el 16 hasta el cierre del período: INACTIVO.
+  const mostrarPiMora1 = diaCortePI >= 11 && diaCortePI <= 20;
+  const piMora1Etapa = diaCortePI >= 16 ? 'INACTIVO' : 'ACTIVO';
+  const piMora1Titulo = piMora1Etapa === 'ACTIVO'
+    ? 'PI · MORA 1 ACTIVO'
+    : 'PI · INACTIVOS provenientes de MORA 1';
+  const piMora1Descripcion = piMora1Etapa === 'ACTIVO'
+    ? 'Seguimiento iniciado el día 11: cuentas PI que hoy figuran en MORA 1 ACTIVO, agrupadas según su situación al inicio del período y si consumieron.'
+    : 'Seguimiento de las mismas cuentas identificadas el día 11. Desde el día 16 pasan a INACTIVO y se mantienen identificadas hasta el cierre del período, sin formar un universo nuevo.';
   const piMora1Orden = ['Inicio ACTIVA','Inicio MORA 2','Inicio MORA 3','Inicio MORA 4','Inicio MORA 5'];
   const piMora1Map = new Map(piMora1Hoy.map(r => [String(r.situacion_inicio || ''), r]));
   const piMora1Filas = piMora1Orden.map(label => {
@@ -719,8 +728,8 @@ function render(){
   }),{cuentas:0,consumieron:0,sin_consumo:0});
   const bloquePiMora1 = mostrarPiMora1 ? `
     <div class="card">
-      <h3 style="margin-top:0">PI que hoy están en MORA 1</h3>
-      <p class="note">De los PI identificados al inicio del período, muestra cómo estaban entonces las cuentas que hoy figuran en MORA 1 y si consumieron durante el período.</p>
+      <h3 style="margin-top:0">${piMora1Titulo}</h3>
+      <p class="note">${piMora1Descripcion}</p>
       <table><thead><tr><th>Situación al inicio</th><th>Cuentas</th><th>Consumieron</th><th>Sin consumo</th></tr></thead>
         <tbody>${piMora1Filas.map(r=>`<tr><td>${escPI(r.situacion_inicio)}</td><td>${fm(r.cuentas)}</td><td>${fm(r.consumieron)}</td><td>${fm(r.sin_consumo)}</td></tr>`).join('')}
           <tr class="tot"><td>Total MORA 1 hoy</td><td>${fm(piMora1Total.cuentas)}</td><td>${fm(piMora1Total.consumieron)}</td><td>${fm(piMora1Total.sin_consumo)}</td></tr>
