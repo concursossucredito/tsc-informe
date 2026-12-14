@@ -1560,7 +1560,7 @@ function renderCampanas(){
       <div class="tbl-wrap"><table class="campaign-table">
         <thead><tr>
           <th data-sort="fecha" title="Ordenar por fecha">Fecha</th><th data-sort="campana">Campaña</th><th data-sort="segmento">Seg.</th><th data-sort="canal">Canal</th>
-          <th data-sort="contactados">Contactados</th><th data-sort="destinatarios_email">Enviados email</th><th data-sort="consumieron">Consumieron</th><th data-sort="costo">Costo</th>
+          <th data-sort="contactados">Contactados</th><th data-sort="consumieron">Consumieron</th><th data-sort="costo">Costo</th>
           <th data-sort="facturacion">Facturación</th><th data-sort="costo_conv">Costo/conv</th><th data-sort="conversion">% conv</th><th data-sort="roi">$/$ inv.</th>
           <th data-sort="aperturas">Aperturas</th><th data-sort="aperturas_unicas">Aperturas únicas</th><th data-sort="pct_apertura">% apertura</th>
           <th data-sort="clics">Clics</th><th data-sort="clics_unicos">Clics únicos</th><th data-sort="pct_clics">% clics</th>
@@ -1754,7 +1754,6 @@ function renderCampanas(){
       const email = esTotal
         ? getEmail(r._fi,r.campana,r.canal)
         : r
-      const enviadosEmail = Number(esTotal ? email.destinatarios : r.destinatarios_email) || 0
       const costoConv = esTotal ? (s ? k/s : null) : r.costo_por_conv
       const pctConv = esTotal ? (c ? 100*s/c : null) : r.pct_conversion
 
@@ -1766,7 +1765,7 @@ function renderCampanas(){
         <td>${fd(r.fecha_inicio)}</td>
         <td class="campaign-name">${rank && sortSelect.value !== 'recent' ? `<span class="campaign-rank rank-${rank}" title="Puesto ${rank} según el criterio seleccionado">${rank <= 3 ? ['🥇','🥈','🥉'][rank-1] : '#'+rank}</span>` : ''}${toggle}${r.campana||''}</td>
         <td>${esTotal?'<span class="segment-tag">TOTAL</span>':`<span class="segment-tag">${r._seg}</span>`}</td><td>${r.canal||'—'}</td>
-        <td class="metric-activity">${fm(c)}</td><td class="metric-activity">${fm(enviadosEmail)}</td><td class="metric-good">${fm(s)}</td><td class="metric-cost">${money(k)}</td>
+        <td class="metric-activity">${fm(c)}</td><td class="metric-good">${fm(s)}</td><td class="metric-cost">${money(k)}</td>
         <td class="metric-good">${fmM(f)}</td>
         <td>${costoConv!=null?money(costoConv):'—'}</td>
         <td class="metric-good">${pctConv!=null?String(Number(pctConv).toFixed(1)).replace('.',',')+' %':'—'}</td>
@@ -1889,8 +1888,8 @@ function renderCampanas(){
     const filterCount = [q.value,selCanal.value,selSeg.value,desde.value,hasta.value].filter(Boolean).length
     document.getElementById('cf-filter-summary').innerHTML = `<strong>${fm(rows.length)} filas</strong> visibles · ${filterCount ? filterCount+' filtros aplicados' : 'sin filtros aplicados'}`
 
-    const sortLabels = {roi:'Mayor ROI',facturacion:'Mayor facturación',consumieron:'Más consumos',conversion:'Mejor conversión',costo_conv:'Menor costo por conversión',contactados:'Mayor alcance',destinatarios_email:'Más enviados por email',recent:'Más recientes'}
-    const headerLabels = {fecha:'Fecha',campana:'Campaña',segmento:'Segmento',canal:'Canal',contactados:'Contactados',destinatarios_email:'Enviados email',consumieron:'Consumieron',costo:'Costo',facturacion:'Facturación',costo_conv:'Costo por conversión',conversion:'Conversión',roi:'ROI',aperturas:'Aperturas',aperturas_unicas:'Aperturas únicas',pct_apertura:'% apertura',clics:'Clics',clics_unicos:'Clics únicos',pct_clics:'% clics'}
+    const sortLabels = {roi:'Mayor ROI',facturacion:'Mayor facturación',consumieron:'Más consumos',conversion:'Mejor conversión',costo_conv:'Menor costo por conversión',contactados:'Mayor alcance',recent:'Más recientes'}
+    const headerLabels = {fecha:'Fecha',campana:'Campaña',segmento:'Segmento',canal:'Canal',contactados:'Contactados',consumieron:'Consumieron',costo:'Costo',facturacion:'Facturación',costo_conv:'Costo por conversión',conversion:'Conversión',roi:'ROI',aperturas:'Aperturas',aperturas_unicas:'Aperturas únicas',pct_apertura:'% apertura',clics:'Clics',clics_unicos:'Clics únicos',pct_clics:'% clics'}
     const ordenActual = CAMP_TABLE_SORT.key
       ? headerLabels[CAMP_TABLE_SORT.key] + (CAMP_TABLE_SORT.dir === 'asc' ? ' ↑' : ' ↓')
       : (sortLabels[sortSelect.value] || 'Mayor ROI')
