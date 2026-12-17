@@ -376,6 +376,18 @@ td.ko{color:#c0392b;font-weight:600}
 .pi-rubro-link{color:#655900;font-weight:700;text-decoration:underline;text-decoration-color:#e1d34c;text-underline-offset:3px}
 .pi-commerce-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 10px;font-size:13px}
 .pi-commerce-heading button[hidden]{display:none}
+.variation-status{display:flex;align-items:flex-start;gap:11px;padding:13px 14px;border:1px solid #e7eaee;border-radius:11px;background:#fafbfc;margin:0 0 13px}
+.variation-status strong{display:block;font-size:13px;color:#303943}
+.variation-status p{margin:3px 0 0;color:#77818c;font-size:12px;line-height:1.5}
+.variation-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;margin-top:5px;background:#d4a017}
+.variation-dot.ready{background:#16834a}
+.variation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.variation-slot{padding:15px;border:1px dashed #d9dfe5;border-radius:11px;background:#fff}
+.variation-slot small{display:block;color:#77818c;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px}
+.variation-slot strong{display:block;color:#303943;font-size:14px}
+.variation-slot p{margin:5px 0 0;color:#77818c;font-size:12px;line-height:1.5}
+@media(max-width:650px){.variation-grid{grid-template-columns:1fr}}
+
 
 </style>
 <link rel="icon" href="data:,">
@@ -425,6 +437,7 @@ td.ko{color:#c0392b;font-weight:600}
     <button type="button" data-p="altas">Altas</button>
     <button type="button" data-p="cobranza">Cobranza</button>
     <button type="button" data-p="campanas">Campañas</button>
+    <button type="button" data-p="variaciones">Variaciones</button>
   </nav>
   <main>
     <div id="error-box" class="hidden"></div>
@@ -438,6 +451,37 @@ td.ko{color:#c0392b;font-weight:600}
     <div id="panel-altas" class="panel"></div>
     <div id="panel-cobranza" class="panel"></div>
     <div id="panel-campanas" class="panel"></div>
+    <div id="panel-variaciones" class="panel">
+      <div class="section-intro">
+        <div>
+          <h2 style="margin:0;font-size:19px">Variaciones de consumo</h2>
+          <p>Comparación de períodos para compras y préstamos.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Compras</h3>
+        <div class="variation-status">
+          <span class="variation-dot ready"></span>
+          <div><strong>Base histórica cargada</strong><p>La tabla <code>compras_dic</code> ya contiene los ciclos históricos 24/11–23/12 de 2024 y 2025.</p></div>
+        </div>
+        <div class="variation-grid">
+          <div class="variation-slot"><small>Variación intermensual</small><strong>Pendiente de definición</strong><p>Se incorporará el criterio de comparación y sus indicadores.</p></div>
+          <div class="variation-slot"><small>Variación interanual</small><strong>Pendiente de definición</strong><p>Se incorporará la comparación equivalente entre períodos.</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Préstamos</h3>
+        <div class="variation-status">
+          <span class="variation-dot pending"></span>
+          <div><strong>Histórico pendiente de carga</strong><p>La descarga diaria actual de préstamos permanece sin cambios. Esta sección utilizará una tabla histórica independiente para los archivos de años anteriores, cargados una sola vez.</p></div>
+        </div>
+        <div class="variation-grid">
+          <div class="variation-slot"><small>Variación intermensual</small><strong>Pendiente de datos y definición</strong><p>Se habilitará cuando esté disponible la base histórica.</p></div>
+          <div class="variation-slot"><small>Variación interanual</small><strong>Pendiente de datos y definición</strong><p>Se habilitará cuando esté disponible la base histórica.</p></div>
+        </div>
+      </div>
+      <p class="note">Los indicadores y las fórmulas se agregan una vez definidos los criterios de cálculo. Esta estructura no modifica los informes ni las cargas actuales.</p>
+    </div>
   
 
 
