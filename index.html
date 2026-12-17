@@ -459,15 +459,15 @@ td.ko{color:#c0392b;font-weight:600}
         </div>
       </div>
       <div class="card">
-        <h3>Compras</h3>
-        <div class="variation-status">
-          <span class="variation-dot ready"></span>
-          <div><strong>Base histórica cargada</strong><p>La tabla <code>compras_dic</code> ya contiene los ciclos históricos 24/11–23/12 de 2024 y 2025.</p></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <h3 style="margin:0">Compras</h3>
+          <button type="button" class="btn ghost" id="btn-refresh-variaciones">Actualizar indicadores</button>
         </div>
-        <div class="variation-grid">
-          <div class="variation-slot"><small>Variación intermensual</small><strong>Pendiente de definición</strong><p>Se incorporará el criterio de comparación y sus indicadores.</p></div>
-          <div class="variation-slot"><small>Variación interanual</small><strong>Pendiente de definición</strong><p>Se incorporará la comparación equivalente entre períodos.</p></div>
+        <div id="variaciones-compras-status" class="variation-status" style="margin-top:14px">
+          <span class="variation-dot pending"></span>
+          <div><strong>Esperando resultados</strong><p>Se muestran los últimos valores calculados por el script.</p></div>
         </div>
+        <div id="variaciones-compras-result"></div>
       </div>
       <div class="card">
         <h3>Préstamos</h3>
@@ -2407,6 +2407,7 @@ initAuth()
 
 
 </script>
+<script src="variaciones.js?v=1"></script>
 <script>
 /* wire AI dock (placeholder) */
 (function(){
