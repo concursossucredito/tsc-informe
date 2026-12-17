@@ -459,15 +459,15 @@ td.ko{color:#c0392b;font-weight:600}
         </div>
       </div>
       <div class="card">
-        <h3>Compras</h3>
-        <div class="variation-status">
-          <span class="variation-dot ready"></span>
-          <div><strong>Base histórica cargada</strong><p>La tabla <code>compras_dic</code> ya contiene los ciclos históricos 24/11–23/12 de 2024 y 2025.</p></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <h3 style="margin:0">Compras</h3>
+          <button type="button" id="btn-refresh-variaciones">Actualizar</button>
         </div>
-        <div class="variation-grid">
-          <div class="variation-slot"><small>Variación intermensual</small><strong>Pendiente de definición</strong><p>Se incorporará el criterio de comparación y sus indicadores.</p></div>
-          <div class="variation-slot"><small>Variación interanual</small><strong>Pendiente de definición</strong><p>Se incorporará la comparación equivalente entre períodos.</p></div>
+        <div id="variaciones-compras-status" class="variation-status" style="margin-top:14px">
+          <span class="variation-dot pending"></span>
+          <div><strong>Esperando resultados</strong><p>Los indicadores se actualizan ejecutando el script de variaciones.</p></div>
         </div>
+        <div id="variaciones-compras-result"></div>
       </div>
       <div class="card">
         <h3>Préstamos</h3>
@@ -2400,6 +2400,54 @@ function renderCampanas(){
   pintar()
 }
 
+
+
+async function cargarVariacionesCompras(){
+ const status=document.getElementById('variaciones-compras-status');
+ const host=document.getElementById('variaciones-compras-result');
+ if(!status||!host)return;
+ status.innerHTML='<span class="variation-dot pending"></span><div><strong>Leyendo indicadores…</strong></div>';
+ try{
+  const {data,error}=await sb.from('informe_variaciones_compras')
+   .select('generado_en,actual_desde,actual_hasta,mes_desde,mes_hasta,anio_desde,anio_hasta,indicadores')
+   .eq('id','compras').maybeSingle();
+  if(error)throw error;
+  if(!data){status.innerHTML='<span class="variation-dot pending"></span><div><strong>Sin resultados todavía</strong><p>Ejecutá calcular_variaciones_compras.py después de actualizar las compras.</p></div>';host.innerHTML='';return;}
+  const d=data.indicadores||{},a=d.actual||{},m=d.mes||{},y=d.anio||{};
+  const nf=(v,money=false)=>((money?'
+
+
+
+</script>
+<script>
+/* wire AI dock (placeholder) */
+(function(){
+  const btn = document.getElementById('btn-ai');
+  const panel = document.getElementById('ai-panel');
+  if (btn && panel) {
+    btn.addEventListener('click', () => panel.classList.toggle('hidden'));
+  }
+})();
+</script>
+</body>
+</html>
+:'')+Number(v||0).toLocaleString('es-AR',{maximumFractionDigits:0}));
+  const dt=v=>new Date(v+'T00:00:00Z').toLocaleDateString('es-AR',{timeZone:'UTC'});
+  const delta=(x,z,money)=>{
+   const dif=Number(x||0)-Number(z||0),p=Number(z||0)!==0?dif/Number(z)*100:null;
+   const cls=dif>0?'ok':dif<0?'ko':'';
+   return '<td class="'+cls+'">'+(dif>0?'+':'')+nf(dif,money)+'</td><td class="'+cls+'">'+(p===null?'—':(p>0?'+':'')+p.toFixed(1).replace('.',',')+' %')+'</td>';
+  };
+  const defs=[['Operaciones','operaciones',false],['Clientes únicos','clientes',false],['Comercios','comercios',false],['Facturación','facturacion',true],['Ticket promedio','ticket_promedio',true]];
+  const rows=defs.map(([label,key,money])=>'<tr><td><strong>'+label+'</strong></td><td>'+nf(a[key],money)+'</td>'+delta(a[key],m[key],money)+delta(a[key],y[key],money)+'</tr>').join('');
+  status.innerHTML='<span class="variation-dot ready"></span><div><strong>Actualizado: '+new Date(data.generado_en).toLocaleString('es-AR')+'</strong><p>Período actual: '+dt(data.actual_desde)+' al '+dt(data.actual_hasta)+'</p></div>';
+  host.innerHTML='<div class="tbl-wrap" style="overflow-x:auto"><table style="width:100%;min-width:690px"><thead><tr><th rowspan="2">Indicador</th><th rowspan="2">Actual</th><th colspan="2">Vs. mes anterior</th><th colspan="2">Vs. año anterior</th></tr><tr><th>Diferencia</th><th>Variación</th><th>Diferencia</th><th>Variación</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="note">Mes anterior: '+dt(data.mes_desde)+' al '+dt(data.mes_hasta)+' · Año anterior: '+dt(data.anio_desde)+' al '+dt(data.anio_hasta)+'.</p>';
+ }catch(e){
+  status.innerHTML='<span class="variation-dot pending"></span><div><strong>No se pudieron leer las variaciones</strong><p>'+String(e.message||e).replace(/[<>&]/g,' ')+'</p></div>';
+ }
+}
+document.querySelector('#tabs button[data-p="variaciones"]').addEventListener('click',cargarVariacionesCompras);
+document.getElementById('btn-refresh-variaciones').addEventListener('click',cargarVariacionesCompras);
 
 initAuth()
 
