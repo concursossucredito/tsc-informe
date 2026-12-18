@@ -46,7 +46,10 @@
       const rows = defs.map(([label, key]) =>
         '<tr><td style="padding:11px 8px"><strong>' + label + '</strong></td>' +
         '<td style="text-align:right;padding:11px 8px">' + fmt(actual[key], key) + '</td>' +
-        diferencia(actual[key], mes[key], key) + diferencia(actual[key], anio[key], key) + '</tr>'
+        '<td style="text-align:right;padding:11px 8px">' + fmt(mes[key], key) + '</td>' +
+        diferencia(actual[key], mes[key], key) +
+        '<td style="text-align:right;padding:11px 8px">' + fmt(anio[key], key) + '</td>' +
+        diferencia(actual[key], anio[key], key) + '</tr>'
       ).join('');
       const fecha = value => new Date(value + 'T00:00:00Z').toLocaleDateString('es-AR', { timeZone: 'UTC' });
       const generado = data.generado_en ? new Date(data.generado_en).toLocaleString('es-AR') : '—';
@@ -56,13 +59,13 @@
         ' · Comparaciones con igual cantidad de días.</p></div>';
 
       result.innerHTML =
-        '<div style="overflow-x:auto"><table style="width:100%;min-width:700px;border-collapse:collapse">' +
+        '<div style="overflow-x:auto"><table style="width:100%;min-width:900px;border-collapse:collapse">' +
         '<thead><tr><th rowspan="2" style="text-align:left;padding:10px">Indicador</th>' +
         '<th rowspan="2" style="text-align:right;padding:10px">Actual</th>' +
-        '<th colspan="2" style="text-align:center;padding:10px">Vs. mes anterior</th>' +
-        '<th colspan="2" style="text-align:center;padding:10px">Vs. año anterior</th></tr>' +
-        '<tr><th style="text-align:right;padding:8px">Diferencia</th><th style="text-align:right;padding:8px">Variación</th>' +
-        '<th style="text-align:right;padding:8px">Diferencia</th><th style="text-align:right;padding:8px">Variación</th></tr></thead>' +
+        '<th colspan="3" style="text-align:center;padding:10px">Vs. mes anterior</th>' +
+        '<th colspan="3" style="text-align:center;padding:10px">Vs. año anterior</th></tr>' +
+        '<tr><th style="text-align:right;padding:8px">Absoluto</th><th style="text-align:right;padding:8px">Diferencia</th><th style="text-align:right;padding:8px">Variación</th>' +
+        '<th style="text-align:right;padding:8px">Absoluto</th><th style="text-align:right;padding:8px">Diferencia</th><th style="text-align:right;padding:8px">Variación</th></tr></thead>' +
         '<tbody>' + rows + '</tbody></table></div>' +
         '<p class="note" style="margin-top:12px">Mes anterior: ' + fecha(data.mes_desde) + ' al ' + fecha(data.mes_hasta) +
         ' · Año anterior: ' + fecha(data.anio_desde) + ' al ' + fecha(data.anio_hasta) + '.</p>';
