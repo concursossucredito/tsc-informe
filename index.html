@@ -470,17 +470,17 @@ td.ko{color:#c0392b;font-weight:600}
         <div id="variaciones-compras-result"></div>
       </div>
       <div class="card">
-        <h3>Préstamos</h3>
-        <div class="variation-status">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <h3 style="margin:0">Préstamos</h3>
+          <button type="button" class="btn ghost" id="btn-refresh-variaciones-prestamos">Actualizar préstamos</button>
+        </div>
+        <div id="variaciones-prestamos-status" class="variation-status" style="margin-top:14px">
           <span class="variation-dot pending"></span>
-          <div><strong>Histórico pendiente de carga</strong><p>La descarga diaria actual de préstamos permanece sin cambios. Esta sección utilizará una tabla histórica independiente para los archivos de años anteriores, cargados una sola vez.</p></div>
+          <div><strong>Esperando cálculo</strong><p>Se mostrarán las comparaciones del período actual contra los dos ciclos históricos equivalentes.</p></div>
         </div>
-        <div class="variation-grid">
-          <div class="variation-slot"><small>Variación intermensual</small><strong>Pendiente de datos y definición</strong><p>Se habilitará cuando esté disponible la base histórica.</p></div>
-          <div class="variation-slot"><small>Variación interanual</small><strong>Pendiente de datos y definición</strong><p>Se habilitará cuando esté disponible la base histórica.</p></div>
-        </div>
+        <div id="variaciones-prestamos-result"></div>
       </div>
-      <p class="note">Los indicadores y las fórmulas se agregan una vez definidos los criterios de cálculo. Esta estructura no modifica los informes ni las cargas actuales.</p>
+      <p class="note">Los ciclos se comparan del día 24 al 23. El período actual se considera cerrado hasta ayer. En préstamos, importe solicitado es el capital y total es el monto a devolver.</p>
     </div>
   
 
