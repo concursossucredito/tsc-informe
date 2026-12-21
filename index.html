@@ -1,1 +1,55 @@
-@/home/workdir/artifacts/index.html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>TSC · Inteligencia de cartera</title>
+<script>
+(async function () {
+  const CSS = `
+.variation-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.variation-table thead tr.col-group-row th{background:#eef1f4;color:#2f3842;font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #d0d6dd;text-align:center;padding:9px 8px}
+.variation-table thead tr.col-cols-row th{background:#f6f7f8;font-size:11px;padding:8px 8px}
+.variation-table th,.variation-table td{padding:8px 9px;border-bottom:1px solid var(--bd,#e6e8eb)}
+.variation-table tbody tr:hover td{background:#fafbfc}
+.variation-table tr.tot td,.variation-table tr.total-row td{font-weight:700;background:#fffbea;border-top:1px solid #e5d54a}
+.variation-table th.group-mes,.variation-table td.group-mes{background:rgba(40,103,178,.04)}
+.variation-table thead th.group-mes{background:#e8f0f8}
+.variation-table th.group-anio,.variation-table td.group-anio{background:rgba(22,131,74,.04)}
+.variation-table thead th.group-anio{background:#e8f4ec}
+.variation-table thead th.col-group-start,.variation-table tbody td.col-group-start{border-left:2px solid #c5ced8!important}
+.variation-table thead th.group-mes.col-group-start,.variation-table tbody td.group-mes.col-group-start{border-left:2px solid #9bb8d9!important}
+.variation-table thead th.group-anio.col-group-start,.variation-table tbody td.group-anio.col-group-start{border-left:2px solid #8fc4a4!important}
+.variation-table.variation-lineas th,.variation-table.variation-lineas td{padding:7px 8px}
+.variation-table th[data-sort-column]{cursor:pointer;user-select:none}
+.variation-table th[data-sort-column]:hover{background:#fff4a8;color:#252525}
+.variation-table th.sort-active{background:#fff4bf;color:#252525;font-weight:700}
+.variation-table th .sort-arrow{display:inline-block;margin-left:4px;color:#8a7600;font-size:12px}
+`;
+  try {
+    const res = await fetch(
+      'https://raw.githubusercontent.com/concursossucredito/tsc-informe/a895b7175615d1ba7d2e1ee319d2ad1149f0dea3/index.html',
+      { cache: 'no-store' }
+    );
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    let html = await res.text();
+    html = html.replace(/variaciones\.js(\?v=\d+)?/g, 'variaciones.js?v=4');
+    if (html.includes('</style>')) {
+      html = html.replace('</style>', CSS + '\n</style>');
+    }
+    document.open();
+    document.write(html);
+    document.close();
+  } catch (err) {
+    document.body.innerHTML =
+      '<pre style="padding:24px;font:14px monospace">No se pudo restaurar index.html.\n' +
+      String(err) +
+      '\n\nSubí el archivo index.html manualmente desde el repo.</pre>';
+  }
+})();
+</script>
+</head>
+<body>
+<p style="font:14px system-ui;padding:24px;color:#59636f">Cargando dashboard…</p>
+</body>
+</html>
